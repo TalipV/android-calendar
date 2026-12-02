@@ -529,6 +529,93 @@ class EventViewModel @Inject constructor(
     }
 
     /**
+     * TAVU: initialises the form for a new event that copies an existing one ("Duplicate").
+     *
+     * Copied: title, description, location, start/end (of the opened occurrence), time zone,
+     * recurrence rule, calendar (if events can be added to it), color and notifications.
+     * Not copied: attendees and video conferences.
+     */
+    suspend fun initialiseDuplicate(
+        userId: UserId,
+        meetIntegrations: Set<MeetIntegrationType>,
+        sourceEventId: String,
+        sourceCalendarId: String,
+        occurrenceNumber: Int?
+    ): InitResult {
+        val sourceEntity = calendarsRepository.selectEventEntity(EventKey(sourceEventId, sourceCalendarId))
+            ?: return InitResult.EventDoesNotExist
+        val sourceDbEvent = (
+            if (CalendarFeatureFlag.UseEventDecryptor.fallbackValue) eventDecryptor.decrypt(sourceEntity)
+            else transformEventUseCase.execute(sourceEntity)
+        ) ?: return InitResult.EventDoesNotExist
+
+        val sourceTimeZoneId = sourceDbEvent.iCalendar.timezoneInfo
+            ?.getTimezone(sourceDbEvent.iCalEvent.dateStart)?.timeZone?.id
+        val occurrenceTimeZoneId = sourceTimeZoneId
+            ?: calendarsRepository.selectCalendarUserSettings(userId.id)?.primaryTimezone
+            ?: ZoneId.systemDefault().id
+
+        val source = occurrenceNumber
+            ?.let { Event.withOccurrence(sourceDbEvent, it, occurrenceTimeZoneId) }
+            ?: Event.from(sourceDbEvent)
+        source.removeConferenceDescription()
+
+        val start = source.getStart(occurrenceTimeZoneId)
+        val end = source.getEnd(occurrenceTimeZoneId)
+        val allDay = source.isAllDay()
+
+        val result = initialise(
+            userId,
+            editMode = true,
+            meetIntegrations = meetIntegrations,
+            eventId = null,
+            calendarId = null,
+            occurrenceNumber = null,
+            initStartDate = start.toLocalDate().toString(),
+            // all-day: no start time, end date is exclusive (as stored in the ICS)
+            initStartTime = if (allDay) null else start.toLocalTime().toString(),
+            initEndDate = end.toLocalDate().toString(),
+            initEndTime = if (allDay) null else end.toLocalTime().toString(),
+            isAllDay = allDay,
+            timeZoneId = if (allDay) null else occurrenceTimeZoneId,
+            title = source.summary,
+            description = source.description,
+            location = source.location
+        )
+        if (result != InitResult.Success) return result
+
+        // Recurrence rule (set directly, the prefill path only takes RRULE strings)
+        source.iCalEvent.recurrenceRule?.value?.let { recurrence ->
+            event.iCalEvent.setRecurrenceRule(Recurrence.Builder(recurrence).build())
+        }
+
+        // Calendar: keep the source calendar if events can be added to it, otherwise the default one
+        val sourceCalendar = calendarsRepository.selectCalendar(source.calendar.id)
+        if (sourceCalendar != null && sourceCalendar.isActive && sourceCalendar.allowEditEvents &&
+            !sourceCalendar.isSubscribed && sourceCalendar.id != event.calendar.id
+        ) {
+            handleCalendar(sourceCalendar)
+        }
+
+        // Color (only if the source had its own color, not the calendar's)
+        val sourceColor = source.color
+        if (sourceColor != null && sourceColor != source.calendar.color) {
+            handleColor(sourceColor)
+        }
+
+        // Notifications: keep calendar defaults if the source uses them, otherwise copy them
+        val sourceUsesDefaultAlarms = source.notifications.isMigrated && source.notifications.notifications == null
+        if (!sourceUsesDefaultAlarms) {
+            event.clearAlarms()
+            event.addAlarms(source.alarms.map { it.copy() })
+        }
+        hasEmailNotifications = event.hasEmailNotifications
+
+        _event.postValue(event)
+        return InitResult.Success
+    }
+
+    /**
      * @returns Default calendar (and load calendar settings to be stored in calendarSettings) or InitResult error.
      */
     private suspend fun initializeDefaultCalendar(): InitResult {

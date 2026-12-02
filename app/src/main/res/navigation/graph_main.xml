@@ -229,6 +229,11 @@
             android:id="@+id/deepLink4"
             android:autoVerify="true"
             app:uri="proton-calendar://protonmail.com/event/create?prefill={prefill}&amp;userId={userId}&amp;startMillis={startMillis}&amp;endMillis={endMillis}&amp;timeZoneId={timeZoneId}&amp;allDay={allDay}&amp;title={title}&amp;description={description}&amp;location={location}&amp;rRule={rRule}" />
+        <!-- TAVU: duplicate an existing event -->
+        <deepLink
+            android:id="@+id/deepLinkTavuDuplicate"
+            android:autoVerify="true"
+            app:uri="proton-calendar://protonmail.com/event/duplicate?duplicateEventId={duplicateEventId}&amp;duplicateCalendarId={duplicateCalendarId}&amp;duplicateOccurrenceNumber={duplicateOccurrenceNumber}" />
         <argument
             android:name="eventId"
             app:argType="string"
@@ -293,6 +298,20 @@
             android:name="userId"
             app:argType="string"
             android:defaultValue="" />
+        <argument
+            android:name="duplicateEventId"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+        <argument
+            android:name="duplicateCalendarId"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+        <argument
+            android:name="duplicateOccurrenceNumber"
+            app:argType="integer"
+            android:defaultValue="0" />
         <action
             android:id="@+id/action_nav_event_form_to_nav_event_form_attendees"
             app:destination="@id/nav_event_form_attendees" />

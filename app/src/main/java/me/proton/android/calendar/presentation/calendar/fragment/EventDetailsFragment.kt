@@ -10,6 +10,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.LinearLayout
+import android.view.Menu
+import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
@@ -90,7 +92,9 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
     override val isScrollable = false
 
     private lateinit var buttonEdit: View
+    // TAVU: overflow button with "Delete" and "Duplicate" (replaces the trash button)
     private lateinit var buttonDelete: View
+    private var canDeleteEvent = false
     private lateinit var loadingAction: View
     private lateinit var attendeeListAdapter: AttendeeListAdapter
 
@@ -191,22 +195,10 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
             (findViewById<ImageButton>(R.id.imageButton)).setImageDrawable(
                 ContextCompat.getDrawable(
                     this.context,
-                    R.drawable.ic_proton_trash
+                    R.drawable.ic_proton_three_dots_vertical
                 )
             )
-            setOnSingleClickListener {
-                if (mainViewModel.isConnectedToNetwork.not()) {
-                    view?.displaySnackBar(getString(R.string.snack_network_error))
-                    return@setOnSingleClickListener
-                }
-                lifecycleScope.launch {
-                    eventViewModel.onDeleteClick(
-                        provideDisplayDialog(),
-                        navigationArguments.occurrenceNumber,
-                        calendarViewModel.timeFormatIs24Hour(requireContext())
-                    )
-                }
-            }
+            setOnSingleClickListener { showMoreMenu(this) }
         }
 
         loadingAction = layoutInflater.inflate(R.layout.toolbar_action_loader, dialogToolbarContent, false)
@@ -236,6 +228,48 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
                 loadingAction, layoutParams
             )
         }
+    }
+
+    // TAVU: overflow menu of the event details toolbar
+    private fun showMoreMenu(anchor: View) {
+        val popup = PopupMenu(requireContext(), anchor)
+        if (canDeleteEvent) popup.menu.add(Menu.NONE, MENU_ITEM_DELETE, 0, R.string.action_delete)
+        popup.menu.add(Menu.NONE, MENU_ITEM_DUPLICATE, 1, R.string.tavu_action_duplicate)
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                MENU_ITEM_DELETE -> { onDeleteSelected(); true }
+                MENU_ITEM_DUPLICATE -> { onDuplicateSelected(); true }
+                else -> false
+            }
+        }
+        popup.show()
+    }
+
+    private fun onDeleteSelected() {
+        if (mainViewModel.isConnectedToNetwork.not()) {
+            view?.displaySnackBar(getString(R.string.snack_network_error))
+            return
+        }
+        lifecycleScope.launch {
+            eventViewModel.onDeleteClick(
+                provideDisplayDialog(),
+                navigationArguments.occurrenceNumber,
+                calendarViewModel.timeFormatIs24Hour(requireContext())
+            )
+        }
+    }
+
+    private fun onDuplicateSelected() {
+        val calendarId = navigationArguments.calendarId
+            ?: eventViewModel.eventLiveData.value?.calendar?.id
+            ?: return
+        findNavController().navigate(
+            Navigation.Deeplink.toEventDuplicate(
+                navigationArguments.eventId,
+                calendarId,
+                navigationArguments.occurrenceNumber
+            )
+        )
     }
 
     override fun getViewBinding(inflater: LayoutInflater, container: ViewGroup?) = FragmentEventDetailsBinding.inflate(inflater, container, false)
@@ -449,7 +483,9 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
                         !event.calendar.isSubscribed &&
                         event.calendar.allowEditEvents &&
                         !(event.isAnInvitation && !event.calendar.isOwner)
-                buttonDelete.visibleOrGone(enableDeleteEvents)
+                // TAVU: the overflow menu is always there (Duplicate); Delete only when allowed
+                canDeleteEvent = enableDeleteEvents
+                buttonDelete.visibleOrGone(!deletingEvent && !isEditLoading)
 
                 if (eventState is EventViewModel.EventState.UserAddressInvalidForEncryption) {
                     lifecycleScope.launch {
@@ -946,3 +982,7 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
         }
     }
 }
+
+// TAVU: item IDs of the event details overflow menu
+private const val MENU_ITEM_DELETE = 1
+private const val MENU_ITEM_DUPLICATE = 2

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TAVU: strings of the personal fork (kept apart from Proton's translated strings) -->
+<resources>
+    <string name="tavu_action_duplicate">Duplicate</string>
+</resources>

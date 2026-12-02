@@ -323,6 +323,8 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
             // TODO maybe don't wait for init to be done, but show loading screen and maybe errors
 
             val prefill: Boolean = navigationArguments.prefill
+            val duplicateEventId: String? = navigationArguments.duplicateEventId
+            val duplicateCalendarId: String? = navigationArguments.duplicateCalendarId
 
             val userId = accountViewModel.getPrimaryUserId()
 
@@ -389,6 +391,15 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
                         location = location,
                         rRule = rRule
                     )
+                } else if (duplicateEventId != null && duplicateCalendarId != null) {
+                    // TAVU: new event prefilled with a copy of an existing one
+                    eventViewModel.initialiseDuplicate(
+                        userId,
+                        meetIntegrations = featureFlagViewModel.enabledMeetIntegrations(),
+                        sourceEventId = duplicateEventId,
+                        sourceCalendarId = duplicateCalendarId,
+                        occurrenceNumber = navigationArguments.duplicateOccurrenceNumber.takeIf { it != 0 }
+                    )
                 } else {
                     eventViewModel.initialise(
                         userId,
@@ -404,7 +415,7 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
             }
 
             if (viewModeInitStatus == EventViewModel.InitResult.Success) {
-                if (navigationArguments.eventId == null) {
+                if (navigationArguments.eventId == null && duplicateEventId == null) {
                     binding.eventFormTitle.requestFocus()
                     requireContext().showKeyboard()
                 }
