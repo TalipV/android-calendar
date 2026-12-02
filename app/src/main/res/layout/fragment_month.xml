@@ -181,4 +181,21 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
+    <!-- TAVU: "new event" button bottom right (like Google Calendar), replaces the "+" in the toolbar -->
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/tavuCreateEventButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="24dp"
+        android:contentDescription="@string/tavu_action_create_event"
+        app:elevation="12dp"
+        app:backgroundTint="@color/tavu_fab_background"
+        app:fabSize="normal"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:shapeAppearanceOverlay="@style/ShapeAppearance.Tavu.Fab"
+        app:srcCompat="@drawable/ic_proton_plus"
+        app:tint="@color/tavu_fab_icon" />
+
 </me.proton.android.calendar.presentation.calendar.customView.InterceptTouchConstraintLayout>

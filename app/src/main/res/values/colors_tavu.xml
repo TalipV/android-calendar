@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TAVU: colors of the personal fork (Google Calendar dark theme look) -->
+<resources>
+    <color name="tavu_fab_background">#244EA4</color>
+    <color name="tavu_fab_icon">#D5E3FE</color>
+    <color name="tavu_today_background">#95B7FF</color>
+    <color name="tavu_today_text">#0B1D3D</color>
+    <color name="tavu_today_weekday">#9CB7EE</color>
+    <color name="tavu_now_line">#E4E4E6</color>
+</resources>

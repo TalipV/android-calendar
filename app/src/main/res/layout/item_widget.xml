@@ -49,9 +49,10 @@
 
     </RelativeLayout>
 
+    <!-- TAVU: no color bar; the event block below is filled with the event color instead -->
     <ImageView
         android:id="@+id/iv_calendar_bar"
-        android:layout_width="4dp"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_alignTop="@id/rl_event_container"
         android:layout_alignBottom="@+id/rl_event_container"
@@ -60,6 +61,21 @@
         android:layout_toEndOf="@id/rl_event_day_container"
         app:srcCompat="@drawable/shape_calendar_bar"
         app:tint="?attr/brand_norm" />
+
+    <!-- TAVU: event block background, filled with the event color (like Google Calendar's widget) -->
+    <ImageView
+        android:id="@+id/iv_tavu_event_background"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_alignStart="@+id/rl_event_container"
+        android:layout_alignTop="@+id/rl_event_container"
+        android:layout_alignEnd="@+id/rl_event_container"
+        android:layout_alignBottom="@+id/rl_event_container"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="2dp"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/tavu_schedule_chip" />
 
     <RelativeLayout
         android:id="@+id/rl_event_container"
@@ -72,7 +88,10 @@
         android:background="@drawable/ripple_mini_calendar_day"
         android:clickable="true"
         android:focusable="true"
-        android:padding="@dimen/widget_calendar_item_interaction_margin">
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp">
 
         <TextView
             android:id="@+id/tv_event_header"

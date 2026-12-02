@@ -69,7 +69,7 @@
                         android:id="@+id/nav_view_switcher_agenda_title"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="@string/nav_view_switcher_agenda"
+                        android:text="@string/tavu_view_schedule"
                         style="@style/Text.DefaultSmall"
                         android:textColor="@color/sidebar_text_norm"
                         android:layout_marginStart="12dp"

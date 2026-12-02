@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TAVU: schedule view, line at the current time (today) -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="10dp"
+    android:layout_marginBottom="6dp">
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:layout_gravity="center_vertical"
+        android:layout_marginStart="5dp"
+        android:background="@color/tavu_now_line" />
+
+    <View
+        android:layout_width="10dp"
+        android:layout_height="10dp"
+        android:background="@drawable/tavu_schedule_circle"
+        android:backgroundTint="@color/tavu_now_line" />
+</FrameLayout>

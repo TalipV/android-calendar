@@ -42,33 +42,18 @@ object ScheduleItemsBuilder {
             }
 
             val dayEvents = eventsByDay[day].orEmpty().sortUiEventsForAgendaView(timeZoneId)
-            val isToday = day == today
-            if (isToday) {
-                items += todayRows(day, dayEvents, now)
-            } else {
-                dayEvents.forEachIndexed { index, event ->
-                    items += ScheduleItem.EventRow(day, event, showDayLabel = index == 0, isToday = false)
-                }
+            if (day == today) {
+                // The now line goes before the first part-day event that starts after now
+                val nowLineIndex = dayEvents
+                    .indexOfFirst { !it.isAllDay && it.spansSingleDay() && it.dateStart.isAfter(now) }
+                    .let { if (it == -1) dayEvents.size else it }
+                items += ScheduleItem.Day(day, dayEvents, isToday = true, nowLineIndex = nowLineIndex)
+            } else if (dayEvents.isNotEmpty()) {
+                items += ScheduleItem.Day(day, dayEvents, isToday = false, nowLineIndex = null)
             }
             day = day.plusDays(1)
         }
         return items
-    }
-
-    private fun todayRows(day: LocalDate, dayEvents: List<UiEvent>, now: ZonedDateTime): List<ScheduleItem> {
-        if (dayEvents.isEmpty()) return listOf(ScheduleItem.EmptyDay(day))
-
-        // The now line goes before the first part-day event that starts after now
-        val nowIndex = dayEvents.indexOfFirst { !it.isAllDay && it.spansSingleDay() && it.dateStart.isAfter(now) }
-            .let { if (it == -1) dayEvents.size else it }
-
-        val rows = mutableListOf<ScheduleItem>()
-        dayEvents.forEachIndexed { index, event ->
-            if (index == nowIndex) rows += ScheduleItem.NowLine(day, showDayLabel = rows.isEmpty())
-            rows += ScheduleItem.EventRow(day, event, showDayLabel = rows.isEmpty(), isToday = true)
-        }
-        if (nowIndex == dayEvents.size) rows += ScheduleItem.NowLine(day, showDayLabel = false)
-        return rows
     }
 
     private fun groupByDay(

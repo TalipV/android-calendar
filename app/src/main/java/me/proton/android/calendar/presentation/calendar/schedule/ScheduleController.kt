@@ -166,7 +166,7 @@ class ScheduleController(
     private fun scrollToDate(date: LocalDate) {
         val list = adapter.currentList
         // first day row on or after the date; days without events have no row
-        val index = list.indexOfFirst { it.isDayRow && !it.date.isBefore(date) }
+        val index = list.indexOfFirst { it is ScheduleItem.Day && !it.date.isBefore(date) }
             .takeIf { it >= 0 } ?: return
         layoutManager.scrollToPositionWithOffset(index, 0)
     }

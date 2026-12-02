@@ -611,6 +611,10 @@ class EventViewModel @Inject constructor(
         }
         hasEmailNotifications = event.hasEmailNotifications
 
+        // Copying calendar/color marked the event as edited; like a new event, leaving the form
+        // without own changes must not ask to discard them
+        eventEdited = false
+
         _event.postValue(event)
         return InitResult.Success
     }

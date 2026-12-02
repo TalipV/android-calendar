@@ -1,5 +1,6 @@
 package me.proton.android.calendar.domain.model
 
+import me.proton.android.calendar.common.utils.TavuColors
 import biweekly.ICalendar
 import biweekly.component.VAlarm
 import biweekly.component.VEvent
@@ -792,7 +793,7 @@ data class Event private constructor(
             showBottomSpacing = showBottomSpacing,
             fullDayCounter = fullDayCounterString,
             occurrenceNumber = this.occurrence?.occurrenceNumber ?: 0,
-            color = this.getDisplayColor(isFreeUser),
+            color = TavuColors.toGoogle(this.getDisplayColor(isFreeUser)), // TAVU: Google colors
             isCancelledOrDeclined = this.decryptionStatus == DecryptionStatus.Success && (this.isCancelled() || participationStatus == ParticipationStatus.DECLINED),
             needsAction = !this.isCancelled() && participationStatus == ParticipationStatus.NEEDS_ACTION,
             failedToDecrypt = this.decryptionStatus is DecryptionStatus.Failure,
@@ -811,7 +812,7 @@ data class Event private constructor(
         this.getOccurrenceEnd(timeZoneId),
         isAllDay(),
         occurrence?.occurrenceNumber ?: 0,
-        this.getDisplayColor(isFreeUser),
+        TavuColors.toGoogle(this.getDisplayColor(isFreeUser)), // TAVU: Google colors
         decryptionStatus ?: DecryptionStatus.Failure.Generic, // TODO when can this be null? only in SkeletonEvents?
         getParticipationStatus(userEmails),
         this.status ?: Status.confirmed()

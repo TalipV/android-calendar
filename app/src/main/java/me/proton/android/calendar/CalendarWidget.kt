@@ -1,5 +1,6 @@
 package me.proton.android.calendar
 
+import me.proton.android.calendar.common.utils.TavuColors
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
@@ -212,6 +213,13 @@ internal class CalendarWidgetRemoteViewsFactory(
             if (event.needsAction) R.drawable.ic_calendar_bar_unanswered else R.drawable.shape_calendar_bar
         )
         rv.setInt(R.id.iv_calendar_bar, "setColorFilter", Color.parseColor(event.color))
+        // TAVU: fill the event block with the event color; text dark on light colors, else white
+        rv.setInt(R.id.iv_tavu_event_background, "setColorFilter", Color.parseColor(event.color))
+        rv.setViewVisibility(R.id.iv_tavu_event_background, if (event.showNoEventsToday) View.GONE else View.VISIBLE)
+        val textColor = TavuColors.textColorOn(event.color)
+        rv.setTextColor(R.id.tv_event_header, textColor)
+        rv.setTextColor(R.id.tv_event_header_day_indicator, textColor)
+        rv.setTextColor(R.id.tv_event_subheader, textColor)
 
         // navigate to month on day container
         rv.setOnClickFillInIntent(

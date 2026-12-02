@@ -12,21 +12,23 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import me.proton.android.calendar.R
-import me.proton.android.calendar.common.utils.AndroidUtils.getColorFromAttr
-import me.proton.android.calendar.common.utils.DateTimeUtilsImpl.formatDayOfWeek
 import me.proton.android.calendar.common.utils.DateTimeUtilsImpl.formatTime
 import me.proton.android.calendar.common.utils.EventUtilsImpl.formatFullDayCounter
+import me.proton.android.calendar.common.utils.TavuColors
+import me.proton.android.calendar.databinding.TavuItemScheduleDayBinding
+import me.proton.android.calendar.databinding.TavuItemScheduleEventBinding
 import me.proton.android.calendar.databinding.TavuItemScheduleMonthBinding
-import me.proton.android.calendar.databinding.TavuItemScheduleRowBinding
 import me.proton.android.calendar.databinding.TavuItemScheduleWeekBinding
 import me.proton.android.calendar.domain.model.Event
 import me.proton.android.calendar.domain.model.UiEvent
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
 /**
- * TAVU: adapter of the schedule view (see [ScheduleItemsBuilder]).
+ * TAVU: adapter of the schedule view (see [ScheduleItemsBuilder]). Looks like Google Calendar's
+ * "Schedule" in the dark theme: day label on the left, events as blocks in the event color.
  */
 class ScheduleAdapter(
     private val onEventClick: (UiEvent) -> Unit
@@ -38,7 +40,7 @@ class ScheduleAdapter(
     override fun getItemViewType(position: Int) = when (getItem(position)) {
         is ScheduleItem.MonthHeader -> TYPE_MONTH
         is ScheduleItem.WeekHeader -> TYPE_WEEK
-        else -> TYPE_ROW
+        is ScheduleItem.Day -> TYPE_DAY
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
@@ -46,7 +48,7 @@ class ScheduleAdapter(
         return when (viewType) {
             TYPE_MONTH -> MonthViewHolder(TavuItemScheduleMonthBinding.inflate(inflater, parent, false))
             TYPE_WEEK -> WeekViewHolder(TavuItemScheduleWeekBinding.inflate(inflater, parent, false))
-            else -> RowViewHolder(TavuItemScheduleRowBinding.inflate(inflater, parent, false))
+            else -> DayViewHolder(TavuItemScheduleDayBinding.inflate(inflater, parent, false))
         }
     }
 
@@ -54,7 +56,7 @@ class ScheduleAdapter(
         when (val item = getItem(position)) {
             is ScheduleItem.MonthHeader -> (holder as MonthViewHolder).bind(item)
             is ScheduleItem.WeekHeader -> (holder as WeekViewHolder).bind(item)
-            else -> (holder as RowViewHolder).bind(item)
+            is ScheduleItem.Day -> (holder as DayViewHolder).bind(item)
         }
     }
 
@@ -76,73 +78,77 @@ class ScheduleAdapter(
         }
     }
 
-    inner class RowViewHolder(private val binding: TavuItemScheduleRowBinding) : RecyclerView.ViewHolder(binding.root) {
-        fun bind(item: ScheduleItem) {
+    inner class DayViewHolder(private val binding: TavuItemScheduleDayBinding) : RecyclerView.ViewHolder(binding.root) {
+        fun bind(item: ScheduleItem.Day) {
             val context = binding.root.context
-            val (showDayLabel, isToday) = when (item) {
-                is ScheduleItem.EventRow -> item.showDayLabel to item.isToday
-                is ScheduleItem.NowLine -> item.showDayLabel to true
-                else -> true to true // EmptyDay is only used for today
-            }
 
-            // Day label (weekday + day number), only on the first row of a day
-            binding.dayLabel.visibility = if (showDayLabel) View.VISIBLE else View.INVISIBLE
-            binding.textWeekday.text = item.date.formatDayOfWeek(short = true)
+            // Day label: short weekday ("Wed") and day number; today: number in a light blue circle
+            binding.textWeekday.text = item.date.dayOfWeek
+                .getDisplayName(TextStyle.SHORT, Locale.getDefault())
+                .replaceFirstChar { it.titlecase(Locale.getDefault()) }
             binding.textDayNumber.text = item.date.dayOfMonth.toString()
-            val accent = context.getColorFromAttr(R.attr.proton_text_accent)
-            if (isToday) {
-                binding.textWeekday.setTextColor(accent)
+            if (item.isToday) {
+                binding.textWeekday.setTextColor(ContextCompat.getColor(context, R.color.tavu_today_weekday))
                 binding.textDayNumber.setBackgroundResource(R.drawable.tavu_schedule_circle)
-                binding.textDayNumber.backgroundTintList = ColorStateList.valueOf(accent)
-                binding.textDayNumber.setTextColor(ContextCompat.getColor(context, R.color.text_on_calendar_color))
+                binding.textDayNumber.backgroundTintList =
+                    ColorStateList.valueOf(ContextCompat.getColor(context, R.color.tavu_today_background))
+                binding.textDayNumber.setTextColor(ContextCompat.getColor(context, R.color.tavu_today_text))
             } else {
-                binding.textWeekday.setTextColor(ContextCompat.getColor(context, R.color.text_weak))
+                binding.textWeekday.setTextColor(ContextCompat.getColor(context, R.color.text_norm))
                 binding.textDayNumber.background = null
                 binding.textDayNumber.setTextColor(ContextCompat.getColor(context, R.color.text_norm))
             }
-            // A new day starts with some space above
-            binding.rowRoot.setPadding(0, dp(if (showDayLabel) 12 else 3), 0, dp(3))
 
-            binding.eventChip.visibility = if (item is ScheduleItem.EventRow) View.VISIBLE else View.GONE
-            binding.textEmpty.visibility = if (item is ScheduleItem.EmptyDay) View.VISIBLE else View.GONE
-            binding.nowLine.visibility = if (item is ScheduleItem.NowLine) View.VISIBLE else View.GONE
-
-            when (item) {
-                is ScheduleItem.EventRow -> bindEvent(item)
-                is ScheduleItem.NowLine -> {
-                    val lineColor = ContextCompat.getColor(context, R.color.text_norm)
-                    binding.nowLineBar.setBackgroundColor(lineColor)
-                    binding.nowLineDot.backgroundTintList = ColorStateList.valueOf(lineColor)
-                }
-                else -> Unit
+            // Events, "No events" or the now line
+            val container = binding.eventsContainer
+            container.removeAllViews()
+            val inflater = LayoutInflater.from(context)
+            item.events.forEachIndexed { index, event ->
+                if (index == item.nowLineIndex) inflater.inflate(R.layout.tavu_item_schedule_now, container, true)
+                container.addView(eventView(inflater, container, event, item.date))
+            }
+            if (item.isToday && item.events.isEmpty()) {
+                val empty = TextView(context, null, 0, R.style.Text_Default_Weak)
+                empty.text = context.getString(R.string.agenda_no_events)
+                empty.setPadding(0, dp(8), 0, dp(8))
+                container.addView(empty)
+            }
+            if (item.nowLineIndex != null && item.nowLineIndex >= item.events.size) {
+                inflater.inflate(R.layout.tavu_item_schedule_now, container, true)
             }
         }
 
-        private fun bindEvent(item: ScheduleItem.EventRow) {
-            val event = item.event
-            val decrypted = event.decryptionStatus == Event.DecryptionStatus.Success
+        private fun eventView(inflater: LayoutInflater, parent: ViewGroup, event: UiEvent, date: LocalDate): View {
+            val chip = TavuItemScheduleEventBinding.inflate(inflater, parent, false)
+            val decrypted = event.decryptionStatus == Event.DecryptionStatus.Success && !event.isSkeleton
 
-            binding.textTitle.text =
-                if (decrypted && !event.isSkeleton) event.summary?.takeIf { it.isNotBlank() } ?: "–"
+            chip.textTitle.text =
+                if (decrypted) event.summary?.takeIf { it.isNotBlank() } ?: "–"
                 else UiEvent.SkeletonTitle
-            binding.eventChip.backgroundTintList = ColorStateList.valueOf(Color.parseColor(event.displayColor))
+            chip.root.backgroundTintList = ColorStateList.valueOf(parseColor(event.displayColor))
+            val textColor = TavuColors.textColorOn(event.displayColor)
+            chip.textTitle.setTextColor(textColor)
+            chip.textSubtitle.setTextColor(textColor)
 
             val subtitle = when {
-                !event.spansSingleDay() -> event.formatFullDayCounter(item.date)
+                !event.spansSingleDay() -> event.formatFullDayCounter(date)
                 event.isAllDay -> null
                 else -> "${event.dateStart.formatTime(timeZoneId, is24Hour)}–${event.dateEnd.formatTime(timeZoneId, is24Hour)}"
             }
-            binding.textSubtitle.text = subtitle
-            binding.textSubtitle.visibility = if (subtitle.isNullOrEmpty()) View.GONE else View.VISIBLE
+            chip.textSubtitle.text = subtitle
+            chip.textSubtitle.visibility = if (subtitle.isNullOrEmpty()) View.GONE else View.VISIBLE
 
             // Cancelled events: struck through and faded
             val cancelled = decrypted && event.isCancelled()
-            binding.textTitle.setStrikeThrough(cancelled)
-            binding.textSubtitle.setStrikeThrough(cancelled)
-            binding.eventChip.alpha = if (cancelled) 0.5f else 1f
+            chip.textTitle.setStrikeThrough(cancelled)
+            chip.textSubtitle.setStrikeThrough(cancelled)
+            chip.root.alpha = if (cancelled) 0.5f else 1f
 
-            binding.eventChip.setOnClickListener { onEventClick(event) }
+            chip.root.setOnClickListener { onEventClick(event) }
+            return chip.root
         }
+
+        private fun parseColor(color: String) = runCatching { Color.parseColor(color) }.getOrDefault(Color.GRAY)
 
         private fun TextView.setStrikeThrough(on: Boolean) {
             paintFlags = if (on) paintFlags or Paint.STRIKE_THRU_TEXT_FLAG else paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
@@ -154,7 +160,7 @@ class ScheduleAdapter(
     private companion object {
         const val TYPE_MONTH = 0
         const val TYPE_WEEK = 1
-        const val TYPE_ROW = 2
+        const val TYPE_DAY = 2
 
         val DIFF = object : DiffUtil.ItemCallback<ScheduleItem>() {
             override fun areItemsTheSame(oldItem: ScheduleItem, newItem: ScheduleItem) = oldItem.key == newItem.key

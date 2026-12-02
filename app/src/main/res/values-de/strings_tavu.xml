@@ -2,4 +2,7 @@
 <!-- TAVU: strings of the personal fork (kept apart from Proton's translated strings) -->
 <resources>
     <string name="tavu_action_duplicate">Duplizieren</string>
+    <string name="tavu_action_create_event">Neuer Termin</string>
+    <!-- name of the agenda view mode, which shows the schedule view -->
+    <string name="tavu_view_schedule">Terminübersicht</string>
 </resources>

@@ -220,6 +220,10 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
             requireActivity().findNavController(R.id.nav_host_fragment_container_view).navigate(R.id.nav_search)
         }
 
+        // TAVU: the "+" moved from the toolbar to a button bottom right; it runs the same code
+        buttonCreate.visibleOrGone(false)
+        binding.tavuCreateEventButton.setOnClickListener { buttonCreate.performClick() }
+
         buttonCreate.setOnSingleClickListener {
             lifecycleScope.launch {
                 val hasWritableActiveCalendars = calendarViewModel.getUserCalendars()?.any { it.isActive && it.allowEditEvents }

@@ -176,7 +176,7 @@ class GeneralSettingsFragment : BaseDialogFragment<FragmentGeneralSettingsBindin
 
         val viewModes = arrayOf(
             getString(R.string.settings_default_view_default),
-            getString(R.string.nav_view_switcher_agenda),
+            getString(R.string.tavu_view_schedule), // TAVU: "Agenda" is now the schedule view
             getString(R.string.nav_view_switcher_day),
             getString(R.string.nav_view_switcher_three_day),
             getString(R.string.nav_view_switcher_week),

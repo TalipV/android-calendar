@@ -1,5 +1,6 @@
 package me.proton.android.calendar.domain.indicators
 
+import me.proton.android.calendar.common.utils.TavuColors
 import biweekly.property.Status
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -94,7 +95,7 @@ class MetadataIndicatorsCalculator @Inject constructor(
                 dateEnd = occ.endInstant.atZone(occZone),
                 isAllDay = occ.fullDay,
                 occurrenceNumber = occ.occurrenceNumber,
-                displayColor = occ.color,
+                displayColor = TavuColors.toGoogle(occ.color), // TAVU: Google colors
                 decryptionStatus = Event.DecryptionStatus.Success,
                 participationStatus = null,
                 status = Status.confirmed(),
@@ -114,7 +115,7 @@ class MetadataIndicatorsCalculator @Inject constructor(
                 endInstant = occ.endInstant,
                 isAllDay = occ.fullDay,
                 timeZoneId = timeZoneId,
-                color = occ.color,
+                color = TavuColors.toGoogle(occ.color), // TAVU: Google colors
                 indicators = indicators,
             )
         }

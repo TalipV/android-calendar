@@ -20,26 +20,17 @@ sealed class ScheduleItem {
         override val key get() = "w-$date"
     }
 
-    /** An event on [date]; [showDayLabel] is true for the first row of the day. */
-    data class EventRow(
+    /**
+     * A day with its events (sorted). For today, [nowLineIndex] is the position of the
+     * current-time line among the events (null on other days); today without events has an
+     * empty [events] list.
+     */
+    data class Day(
         override val date: LocalDate,
-        val event: UiEvent,
-        val showDayLabel: Boolean,
-        val isToday: Boolean
+        val events: List<UiEvent>,
+        val isToday: Boolean,
+        val nowLineIndex: Int?
     ) : ScheduleItem() {
-        override val key get() = "e-$date-${event.id}-${event.occurrenceNumber}"
+        override val key get() = "d-$date"
     }
-
-    /** Today without events (other days without events are left out). */
-    data class EmptyDay(override val date: LocalDate) : ScheduleItem() {
-        override val key get() = "x-$date"
-    }
-
-    /** Line that marks the current time inside today. */
-    data class NowLine(override val date: LocalDate, val showDayLabel: Boolean) : ScheduleItem() {
-        override val key get() = "n-$date"
-    }
-
-    /** The first row of a day carries the day label (weekday and day number). */
-    val isDayRow: Boolean get() = this is EventRow || this is EmptyDay || this is NowLine
 }

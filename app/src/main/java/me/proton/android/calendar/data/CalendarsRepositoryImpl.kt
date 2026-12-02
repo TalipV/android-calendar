@@ -1,5 +1,6 @@
 package me.proton.android.calendar.data
 
+import me.proton.android.calendar.common.utils.TavuColors
 import android.database.sqlite.SQLiteConstraintException
 import androidx.annotation.VisibleForTesting
 import androidx.sqlite.db.SimpleSQLiteQuery
@@ -593,7 +594,7 @@ class CalendarsRepositoryImpl @Inject constructor(
             .mapNotNull { it.getRecurrenceId(timeZoneId)?.toInstant() }
             .toSet()
 
-        val displayColor = originalEvent.getDisplayColor(isFreeUser)
+        val displayColor = TavuColors.toGoogle(originalEvent.getDisplayColor(isFreeUser)) // TAVU: Google colors
         val decryptStatus = originalEvent.decryptionStatus ?: Event.DecryptionStatus.Failure.Generic
         val participation = originalEvent.getParticipationStatus(userEmails)
         val status = originalEvent.status ?: Status.confirmed()
@@ -642,7 +643,7 @@ class CalendarsRepositoryImpl @Inject constructor(
                 dateEnd = e,
                 isAllDay = se.isAllDay(),
                 occurrenceNumber = 0,
-                displayColor = se.getDisplayColor(isFreeUser),
+                displayColor = TavuColors.toGoogle(se.getDisplayColor(isFreeUser)), // TAVU: Google colors
                 decryptionStatus = se.decryptionStatus ?: Event.DecryptionStatus.Failure.Generic,
                 participationStatus = se.getParticipationStatus(userEmails),
                 status = se.status ?: Status.confirmed(),

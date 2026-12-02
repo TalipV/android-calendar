@@ -39,6 +39,7 @@ import kotlinx.coroutines.withContext
 import me.proton.android.calendar.R
 import me.proton.android.calendar.common.ATTENDEE_AUTO_EXPAND_LIMIT
 import me.proton.android.calendar.common.Navigation
+import me.proton.android.calendar.common.utils.TavuColors
 import me.proton.android.calendar.common.SharedPreferencesKeys
 import me.proton.android.calendar.common.utils.AndroidUtils
 import me.proton.android.calendar.common.utils.AndroidUtils.collapse
@@ -497,7 +498,7 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
             // Set default style for calendar bar (overridden by part stat if user is attendee)
             val isFreeUser = eventViewModel.user.hasSubscriptionForMail().not()
             setCalendarBar(
-                event.getDisplayColor(isFreeUser),
+                TavuColors.toGoogle(event.getDisplayColor(isFreeUser)), // TAVU: Google colors
                 null,
                 event.isCancelled()
             )
@@ -533,7 +534,7 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
                     val participationStatus = event.getParticipationStatus(userEmails)
 
                     setCalendarBar(
-                        event.getDisplayColor(isFreeUser),
+                        TavuColors.toGoogle(event.getDisplayColor(isFreeUser)), // TAVU: Google colors
                         participationStatus,
                         event.isCancelled()
                     )

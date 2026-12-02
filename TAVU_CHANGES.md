@@ -110,6 +110,8 @@ version shown in the app (`MainActivity`).
   source uses the calendar defaults).
 - Not copied: attendees, video conference links (conference text is removed from the
   description).
+- At the end it resets `eventEdited`, so leaving the form without own changes does not ask to
+  discard changes (same as creating a new event; since 2.34.2.4).
 - New import `biweekly.util.Recurrence`.
 
 **`res/values/strings_tavu.xml`, `res/values-de/strings_tavu.xml`** (new)
@@ -136,22 +138,78 @@ selected date and the toolbar title still work through upstream code.
 - New import `domain.model.Event`, `schedule.ScheduleController`.
 
 **New package `presentation/calendar/schedule/`**
-- `ScheduleItem.kt`: row types (month header, week header, event row, empty today, now line).
+- `ScheduleItem.kt`: row types: month header, week header, day (date, its events, today flag,
+  position of the now line).
 - `ScheduleItemsBuilder.kt`: builds the rows for a date range. Month header at every month
   start, week header ("7–13 Dec") at every week start (week start from the calendar settings),
-  events per day (multi-day events on each day, same day check as the upstream agenda, sorted
-  with `sortUiEventsForAgendaView`). Days without events are left out, except today ("No
-  events"). Today gets a line at the current time before the first part-day event that starts
-  later.
-- `ScheduleAdapter.kt`: day label (short weekday + day number, today in the accent color) on
-  the first row of a day; events as blocks in the event color with title and time
-  (`17:30–20:00`), day counter for multi-day events (`(2/3)`), nothing for all-day events;
-  cancelled events struck through and faded.
+  one row per day with events (multi-day events on each day, same day check as the upstream
+  agenda, sorted with `sortUiEventsForAgendaView`). Days without events are left out, except
+  today ("No events"). Today's now line goes before the first part-day event that starts later.
+- `ScheduleAdapter.kt` (Google Calendar dark theme look, since 2.34.2.4): day label (short
+  weekday "Wed" + day number; today: number in a light blue circle, weekday light blue) on the
+  left, the day's events stacked on the right as blocks in the event color with title and time
+  (`17:30–20:00`), day counter for multi-day events (`(2/3)`), nothing for all-day events; text
+  dark on light colors, white otherwise (`TavuColors.textColorOn`); cancelled events struck
+  through and faded.
 - `ScheduleController.kt`: loads `getUiEventsLookupFlow` for a window of 60 days before to 120
   days after the selected date and widens it by the same amounts near the list ends (keeps the
   scroll position). Skeleton results do not replace real events. When scrolling stops in
   another month, it selects the first visible day (toolbar title follows).
 
 **New resources**: `layout/tavu_item_schedule_month.xml`, `layout/tavu_item_schedule_week.xml`,
-`layout/tavu_item_schedule_row.xml`, `drawable/tavu_schedule_chip.xml`,
-`drawable/tavu_schedule_circle.xml`.
+`layout/tavu_item_schedule_day.xml`, `layout/tavu_item_schedule_event.xml`,
+`layout/tavu_item_schedule_now.xml`, `drawable/tavu_schedule_chip.xml`,
+`drawable/tavu_schedule_circle.xml`, `values/colors_tavu.xml` (`tavu_today_*`, `tavu_now_line`).
+
+**Name "Schedule"** (since 2.34.2.4): the view mode is called "Schedule" / "Terminübersicht"
+instead of "Agenda" (`tavu_view_schedule`), in the side menu (`res/layout/nav_view_main.xml`,
+text of `nav_view_switcher_agenda_title`) and in the default view setting
+(`presentation/settings/fragment/GeneralSettingsFragment.kt`). Internally it stays
+`ViewMode.AGENDA`.
+
+## 7. Event colors like Google Calendar (since 2.34.2.4)
+
+**New `common/utils/TavuColors.kt`**
+- `toGoogle(color)`: maps each of Proton's 20 palette colors (`res/values/strings.xml`) to the
+  Google Calendar event color of the same hue (dark theme). Tomato, banana, peacock and graphite
+  are measured from screenshots of Google Calendar; the others are estimates. Other colors stay
+  unchanged.
+- `textColorOn(color)`: dark text on light event colors, white otherwise.
+
+Only the displayed color changes; stored colors stay Proton's, and the color picker in the event
+form still shows Proton's palette. `Event.getDisplayColor` itself is unchanged (the form compares
+it with the calendar color). `TavuColors.toGoogle(...)` is applied at:
+- `domain/model/Event.kt`: `toUiEvent(...)` and the search item (`color = ...`).
+- `data/CalendarsRepositoryImpl.kt`: `displayColor` of expanded events (2 places).
+- `domain/indicators/MetadataIndicatorsCalculator.kt`: skeleton `UiEvent` and month dots
+  (2 places).
+- `presentation/calendar/fragment/EventDetailsFragment.kt`: color bar of the event details
+  (2 places).
+So month dots, day/week view, search, schedule view, event details and widget show the Google
+colors. Calendar colors in the side menu and settings stay Proton's.
+
+## 8. "New event" button bottom right (since 2.34.2.4)
+
+**`res/layout/fragment_month.xml`**
+- New `FloatingActionButton` `tavuCreateEventButton` bottom right (56dp, rounded square
+  `ShapeAppearance.Tavu.Fab` in new `values/styles_tavu.xml`, colors `tavu_fab_*` like Google
+  Calendar), above the schedule list. Shown in every view mode.
+
+**`presentation/calendar/fragment/MonthFragment.kt`** (`setToolbarListeners`)
+- The toolbar "+" (`buttonCreate`) is hidden; the new button calls `buttonCreate.performClick()`,
+  so creating runs the unchanged upstream code (start time from the selected day, check for
+  writable calendars).
+- New string `tavu_action_create_event` (content description).
+
+## 9. Widget: event blocks filled with the event color (since 2.34.2.4)
+
+**`res/layout/item_widget.xml`**
+- `iv_calendar_bar` has width 0dp (the color bar is gone).
+- New `ImageView` `iv_tavu_event_background` behind `rl_event_container` (rounded
+  `tavu_schedule_chip`, `fitXY`).
+- `rl_event_container` padding 12dp/8dp instead of `widget_calendar_item_interaction_margin`.
+
+**`CalendarWidget.kt`** (`getViewAt`)
+- Tints `iv_tavu_event_background` with the event color (hidden for the "no events today"
+  row) and sets header, day counter and subheader text color with `TavuColors.textColorOn`.
+- The event color itself comes from `UiEvent.displayColor`, so it is the Google color (see 7).

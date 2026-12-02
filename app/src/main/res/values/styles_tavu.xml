@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TAVU: styles of the personal fork -->
+<resources>
+    <!-- "New event" button bottom right, like Google Calendar: rounded square -->
+    <style name="ShapeAppearance.Tavu.Fab" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">16dp</item>
+    </style>
+</resources>
