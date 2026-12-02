@@ -293,17 +293,10 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
         val done = TaskTitle.isDone(event.summary)
         button.setText(if (done) R.string.tavu_task_mark_open else R.string.tavu_task_mark_done)
         button.setOnSingleClickListener {
-            button.isEnabled = false
-            lifecycleScope.launch {
-                val calendarId = navigationArguments.calendarId ?: event.calendar.id
-                val error = taskService.setDone(navigationArguments.eventId, calendarId, !done)
-                if (error == null) {
-                    onBackPressedCustom()
-                } else {
-                    button.isEnabled = true
-                    view?.displaySnackBar(getString(R.string.tavu_task_save_error, error))
-                }
-            }
+            // close right away, save in the background (result as snackbar)
+            val calendarId = navigationArguments.calendarId ?: event.calendar.id
+            taskService.setDoneInBackground(navigationArguments.eventId, calendarId, !done)
+            onBackPressedCustom()
         }
     }
 

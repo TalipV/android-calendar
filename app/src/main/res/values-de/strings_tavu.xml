@@ -22,4 +22,6 @@
     <string name="tavu_save_failed">Speichern fehlgeschlagen: %s</string>
     <string name="tavu_delete_failed">Löschen fehlgeschlagen: %s</string>
     <string name="tavu_reopen">Erneut öffnen</string>
+    <string name="tavu_task_completed">Aufgabe erledigt</string>
+    <string name="tavu_task_reopened">Aufgabe wieder offen</string>
 </resources>

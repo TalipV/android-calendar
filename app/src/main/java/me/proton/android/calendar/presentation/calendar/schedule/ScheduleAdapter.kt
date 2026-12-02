@@ -205,7 +205,15 @@ class ScheduleAdapter(
             chip.textSubtitle.setStrikeThrough(done)
             chip.root.alpha = if (done) 0.6f else 1f
 
-            chip.taskCheck.setOnClickListener { onTaskToggle(event) }
+            chip.taskCheck.setOnClickListener {
+                // show the new state at once; the real one follows when the server answered
+                val nowDone = !done
+                chip.taskCheck.setImageResource(if (nowDone) R.drawable.tavu_ic_task_done else R.drawable.tavu_ic_task_open)
+                chip.textTitle.setStrikeThrough(nowDone)
+                chip.textSubtitle.setStrikeThrough(nowDone)
+                chip.root.alpha = if (nowDone) 0.6f else 1f
+                onTaskToggle(event)
+            }
             chip.root.setOnClickListener { onTaskClick(event) }
         }
 

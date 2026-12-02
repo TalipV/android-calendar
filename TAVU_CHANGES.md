@@ -359,3 +359,12 @@ Google Calendar, they now close right away; the work continues in the background
 Also since 2.34.2.10: in the widget, single-line blocks (all-day events without subheader) get
 the same top padding as the pending row, so their title is centered.
 
+Since 2.34.2.11:
+- Marking tasks done / open no longer waits: `TaskService.setDoneInBackground` runs `setDone` in
+  `TavuBackground.scope` and reports "Task completed" / "Task marked as not completed" or the
+  error. The details button closes the details right away; the check circle in the schedule
+  view shows the new state at once (`ScheduleAdapter`), the pending screen too.
+- `ScheduleController`: reports the day at the top of the list on every scroll stop (not only on
+  month changes) and ignores repeated emissions of the date it already handled, so returning
+  from the details keeps the list where it was instead of jumping to an older selection (today).
+

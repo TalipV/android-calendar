@@ -1,6 +1,10 @@
 package me.proton.android.calendar.tavu.tasks
 
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.launch
+import me.proton.android.calendar.R
+import me.proton.android.calendar.domain.ResourceProvider
+import me.proton.android.calendar.tavu.background.TavuBackground
 import me.proton.android.calendar.common.getUserSettingsEntity
 import me.proton.android.calendar.common.utils.CalendarFeatureFlag
 import me.proton.android.calendar.common.utils.ICalUtilsImpl.setDefaultTimeZone
@@ -39,8 +43,25 @@ class TaskService @Inject constructor(
     private val transformEventUseCase: TransformEventUseCase,
     private val handleSaveUseCase: HandleSaveUseCase,
     private val handleAlarmsUseCase: HandleAlarmsUseCase,
+    private val resourceProvider: ResourceProvider,
     private val logger: Logger
 ) {
+
+    /**
+     * Like [setDone], in [TavuBackground.scope]: the caller does not wait for the server; the
+     * result ("Task completed" or the error) comes as a snackbar through [TavuBackground].
+     */
+    fun setDoneInBackground(eventId: String, calendarId: String, done: Boolean) {
+        TavuBackground.scope.launch {
+            val error = runCatching { setDone(eventId, calendarId, done) }.getOrElse { it.message ?: it.toString() }
+            TavuBackground.post(
+                TavuBackground.Message(
+                    if (error == null) resourceProvider.provideString(if (done) R.string.tavu_task_completed else R.string.tavu_task_reopened)
+                    else resourceProvider.provideString(R.string.tavu_task_save_error, error)
+                )
+            )
+        }
+    }
 
     /** @return null on success, otherwise an error text for the user. */
     suspend fun setDone(eventId: String, calendarId: String, done: Boolean): String? {

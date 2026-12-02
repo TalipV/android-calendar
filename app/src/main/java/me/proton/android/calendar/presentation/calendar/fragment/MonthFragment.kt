@@ -472,10 +472,7 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
                 )
             },
             onTaskToggle = { task ->
-                lifecycleScope.launch {
-                    val error = taskService.setDone(task.id, task.calendarId, !TaskTitle.isDone(task.summary))
-                    if (error != null) requireActivity().displaySnackBar(getString(R.string.tavu_task_save_error, error))
-                }
+                taskService.setDoneInBackground(task.id, task.calendarId, !TaskTitle.isDone(task.summary))
             },
             onPendingTasksClick = { findNavController().navigate(Navigation.Deeplink.toTavuPendingTasks()) }
         )

@@ -22,7 +22,6 @@ import me.proton.android.calendar.domain.usecase.DecryptionPriority
 import me.proton.android.calendar.presentation.calendar.viewModel.CalendarViewModel
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
@@ -110,10 +109,13 @@ class ScheduleController(
         adapter.submitList(emptyList())
     }
 
-    /** Called for every date selection; scrolls there unless the selection came from this list. */
+    /**
+     * Called for every date selection; scrolls there unless the selection came from this list or
+     * is the date it already handled (the selection is emitted again e.g. when dialogs close).
+     */
     fun onDateSelected(date: LocalDate) {
         if (!isShown || date == lastReportedDate) return
-        lastReportedDate = null
+        lastReportedDate = date
         val current = window.value
         if (current != null && !date.isBefore(current.fromDate) && !date.isAfter(current.toDate) && adapter.itemCount > 0) {
             scrollToDate(date)
@@ -191,13 +193,15 @@ class ScheduleController(
         }
     }
 
-    /** Selects a day of the month at the top of the list, so the toolbar shows that month. */
+    /**
+     * Selects the day at the top of the list, so the toolbar shows its month and returning from
+     * other screens keeps the list there (instead of an older selection such as today).
+     */
     private fun reportVisibleMonth() {
         val position = layoutManager.findFirstVisibleItemPosition()
         if (position == RecyclerView.NO_POSITION || position >= adapter.itemCount) return
         val topDate = adapter.currentList[position].date
-        val selectedDate = calendarViewModel.selectedDateTime.value?.first
-        if (selectedDate != null && YearMonth.from(selectedDate) == YearMonth.from(topDate)) return
+        if (calendarViewModel.selectedDateTime.value?.first == topDate) return
         lastReportedDate = topDate
         calendarViewModel.handleDaySelected(topDate)
     }

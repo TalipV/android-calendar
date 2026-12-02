@@ -77,10 +77,7 @@ class PendingTasksFragment : BaseDialogFragment<TavuFragmentPendingTasksBinding>
                 findNavController().navigate(Navigation.Deeplink.toEventDetails(task.id, task.calendarId, task.occurrenceNumber))
             },
             onTaskToggle = { task ->
-                lifecycleScope.launch {
-                    val error = taskService.setDone(task.id, task.calendarId, !TaskTitle.isDone(task.summary))
-                    if (error != null) requireActivity().displaySnackBar(getString(R.string.tavu_task_save_error, error))
-                }
+                taskService.setDoneInBackground(task.id, task.calendarId, !TaskTitle.isDone(task.summary))
             }
         ).apply { monthLabels = true }
         binding.listPending.layoutManager = LinearLayoutManager(requireContext())
