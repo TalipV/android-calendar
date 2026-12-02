@@ -773,7 +773,7 @@ data class Event private constructor(
                         timeZoneId,
                         is24Hour
                     )
-                } ‐ ${(getOccurrenceEnd(timeZoneId)).formatTime(timeZoneId, is24Hour)}"
+                }–${(getOccurrenceEnd(timeZoneId)).formatTime(timeZoneId, is24Hour)}"
             }
         }
 

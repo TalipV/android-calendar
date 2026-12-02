@@ -126,7 +126,7 @@ private fun UiEvent.toWidgetEvent(
                     timeZoneId,
                     is24Hour
                 )
-            } ‐ ${dateEnd.formatTime(timeZoneId, is24Hour)}"
+            }–${dateEnd.formatTime(timeZoneId, is24Hour)}"
         }
     }
 

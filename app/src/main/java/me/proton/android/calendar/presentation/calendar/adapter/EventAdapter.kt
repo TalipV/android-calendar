@@ -97,7 +97,7 @@ class EventAdapter(
                 textViewHeader.text =
                     "${(event.dateStart.withZoneSameInstant(
                         ZoneId.of(timeZoneId)
-                    ))?.formatTime(timeZoneId, is24Hour)} ‐ ${(event.dateEnd.withZoneSameInstant(
+                    ))?.formatTime(timeZoneId, is24Hour)}–${(event.dateEnd.withZoneSameInstant(
                         ZoneId.of(timeZoneId)
                     ))?.formatTime(timeZoneId, is24Hour)}"
 

@@ -213,3 +213,12 @@ colors. Calendar colors in the side menu and settings stay Proton's.
 - Tints `iv_tavu_event_background` with the event color (hidden for the "no events today"
   row) and sets header, day counter and subheader text color with `TavuColors.textColorOn`.
 - The event color itself comes from `UiEvent.displayColor`, so it is the Google color (see 7).
+
+## 10. Time ranges with an en dash (since 2.34.2.5)
+
+Upstream writes time ranges as `17:00 ‐ 18:00` with U+2010 (HYPHEN), which the app font
+draws on the baseline. We write `17:00–18:00` (U+2013, EN DASH, no spaces, like Google
+Calendar) in:
+- `WidgetSnapshot.kt` (widget subheader),
+- `presentation/calendar/adapter/EventAdapter.kt` (upstream agenda list),
+- `domain/model/Event.kt` (search result item).
