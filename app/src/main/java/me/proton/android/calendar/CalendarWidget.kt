@@ -258,7 +258,8 @@ internal class CalendarWidgetRemoteViewsFactory(
         val lineSpacing = (4 * context.resources.displayMetrics.scaledDensity).toInt()
         rv.setViewPadding(R.id.tv_event_header, 0, if (isPendingRow) lineSpacing else 0, 0, 0)
         if (!event.isTask && !isPendingRow) {
-            rv.setViewVisibility(R.id.tv_event_subheader, View.VISIBLE)
+            // TAVU: no empty second line (all-day events have no time line)
+            rv.setViewVisibility(R.id.tv_event_subheader, if (event.subheaderContent.isEmpty()) View.GONE else View.VISIBLE)
             return
         }
 

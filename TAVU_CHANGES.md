@@ -295,6 +295,8 @@ tasks or calendars without edit rights); it calls `TaskService.setDone` and clos
 **Widget**
 - `CalendarWidgetUpdateCoordinator.kt`: loads events from 90 days back
   (`TAVU_PENDING_TASK_DAYS`) instead of from today, for pending tasks.
+- `WidgetSnapshot.kt` (since 2.34.2.9): no "All day" line for all-day events (and middle days
+  of multi-day events), the subheader is hidden when empty; time and location joined with " • ".
 - `WidgetSnapshot.kt`: open tasks of earlier days become one "N pending tasks" row on today
   (it takes today's date column); open tasks stay visible after their time; tasks show only
   their time (nothing when all-day); titles without marker; done tasks struck through.

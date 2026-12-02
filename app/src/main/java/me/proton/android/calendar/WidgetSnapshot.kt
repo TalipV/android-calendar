@@ -135,7 +135,7 @@ private fun UiEvent.toWidgetEvent(
         // TAVU: tasks show only their time, nothing when they are all-day (like Google)
         if (this.isAllDay) "" else this.dateStart.formatTime(timeZoneId, is24Hour)
     } else if (this.isAllDay) {
-        resourceProvider.provideString(R.string.event_all_day)
+        "" // TAVU: no "All day" line, saves space (like Google)
     } else {
         if (fullDayCounter.second > 1) { // multi-day part-day
             when (fullDayCounter.first) {
@@ -154,7 +154,7 @@ private fun UiEvent.toWidgetEvent(
                 }
 
                 else -> { // day in the middle
-                    resourceProvider.provideString(R.string.event_all_day)
+                    "" // TAVU: no "All day" line
                 }
             }
         } else { // single-day part-day
@@ -167,9 +167,8 @@ private fun UiEvent.toWidgetEvent(
         }
     }
 
-    val locationText = this.location?.takeIfNotBlank()?.let { " • $it" }
-
-    val subheaderContent = "${dateText}${locationText ?: ""}"
+    // TAVU: no leading " • " when there is no time
+    val subheaderContent = listOfNotNull(dateText.takeIfNotBlank(), this.location?.takeIfNotBlank()).joinToString(" • ")
 
     return WidgetEvent(
         id = this.id,
