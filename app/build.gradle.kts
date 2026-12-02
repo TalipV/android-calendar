@@ -68,7 +68,13 @@ android {
         applicationId = Config.applicationId
         minSdk = Config.minSdk
         targetSdk = Config.targetSdk
-        versionCode = Config.versionCode
+        // TAVU: CI passes -PtavuBuildNumber=<run number>. The upstream versionCode is kept as the
+        // leading part, because the app compares its own versionCode with release constants
+        // (e.g. SEARCH_VERSION_CODE), and every CI build still counts up.
+        versionCode = (findProperty("tavuBuildNumber") as String?)
+            ?.let { Config.versionCode * 1000 + it.toInt() }
+            ?: Config.versionCode
+        // versionName stays the upstream one: it goes into the API's app version header.
         versionName = Config.versionName
         testInstrumentationRunner = Config.testInstrumentationRunner
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
@@ -118,7 +124,9 @@ android {
         }
         create("prod") {
             dimension = "env"
-            resValue("string", "app_name", "Proton Calendar")
+            // TAVU: own package ID, so this build installs next to the original Proton Calendar.
+            applicationIdSuffix = ".tavu"
+            resValue("string", "app_name", "Proton Calendar TAVU")
 
             buildConfigField("String", "LOKI_ENDPOINT", null.toBuildConfigValue())
             buildConfigField("String", "LOKI_CERTIFICATE", null.toBuildConfigValue())

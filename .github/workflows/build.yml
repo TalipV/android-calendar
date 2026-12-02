@@ -1,0 +1,89 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # Two quick pushes must not delete/recreate the rolling release at the same time.
+    concurrency:
+      group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || 'rolling-release' }}
+      cancel-in-progress: false
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          # app/build.gradle.kts: jvmToolchain(17)
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      # The app keeps the upstream versionName (it goes into the API's app version header).
+      # The run number becomes part of the versionCode (see app/build.gradle.kts), so every
+      # build installs as an update.
+      - name: Build info
+        run: |
+          # build start, German time (CET/CEST)
+          echo "BUILD_DATE=$(TZ=Europe/Berlin date "+%Y-%m-%d %H:%M %Z")" >> "$GITHUB_ENV"
+          version=$(sed -n 's/.*const val versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          if [ -z "$version" ]; then echo "::error::versionName not found in app/build.gradle.kts."; exit 1; fi
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+
+      # TODO: release keystore. Until the signing secrets exist, prodRelease is signed with the
+      # runner's debug keystore, which is new on every run. So an APK from one build cannot
+      # update an APK from another build: uninstall first (this deletes the app's data).
+      - name: Build prodRelease APK
+        run: ./gradlew :app:assembleProdRelease -PtavuBuildNumber=${{ github.run_number }} --stacktrace
+
+      - name: Collect APK
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/prod/release/*.apk \
+             "out/ProtonCalendar-TAVU-${APP_VERSION}-build${{ github.run_number }}.apk"
+          ls -lh out
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: apk-${{ github.sha }}
+          path: out/*.apk
+          retention-days: 30
+
+      # The rolling "latest" release is recreated on every build of main: action-gh-release
+      # only appends assets to an existing release and never moves an existing tag.
+      - name: Remove previous rolling release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete latest --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || true
+
+      - name: Publish rolling release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: latest
+          target_commitish: ${{ github.sha }}
+          name: TAVU ${{ env.APP_VERSION }} (build ${{ github.run_number }}, ${{ env.BUILD_DATE }})
+          body: |
+            Automatic build of `main` — commit ${{ github.sha }}
+            Based on Proton Calendar ${{ env.APP_VERSION }}, build ${{ github.run_number }}
+            Package: me.proton.android.calendar.tavu (installs next to the original app)
+            Date: ${{ env.BUILD_DATE }}
+
+            Not signed with a release key yet: before installing a newer build, uninstall the old one.
+
+            Permanent link to this page (always shows the latest build):
+            https://github.com/${{ github.repository }}/releases/tag/latest
+          prerelease: true
+          files: out/*.apk
