@@ -35,6 +35,16 @@ object Navigation {
             location: String,
             rRule: String
         ) = Uri.parse("proton-calendar://protonmail.com/event/create?prefill=true&userId=$userId&startMillis=$startMillis&endMillis=$endMillis&timeZoneId=$timeZoneId&allDay=$allDay&title=$title&description=$description&location=$location&rRule=$rRule")
+        // TAVU: event form with the input of a failed background save ("Reopen")
+        fun toTavuRestore(eventId: String?, calendarId: String?, occurrenceNumber: Int): Uri {
+            val params = listOfNotNull(
+                eventId?.let { "eventId=$it" },
+                calendarId?.let { "calendarId=$it" },
+                "occurrenceNumber=$occurrenceNumber",
+                "tavuRestore=true"
+            )
+            return Uri.parse("proton-calendar://protonmail.com/event/tavuRestore?" + params.joinToString("&"))
+        }
         // TAVU: screen of the open tasks of earlier days
         fun toTavuPendingTasks() = Uri.parse("proton-calendar://protonmail.com/tavu/pendingTasks")
         // TAVU: event form in task mode for a new task

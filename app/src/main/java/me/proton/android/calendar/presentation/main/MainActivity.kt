@@ -1,5 +1,8 @@
 package me.proton.android.calendar.presentation.main
 
+import me.proton.android.calendar.tavu.background.TavuBackground
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -312,6 +315,7 @@ class MainActivity : AppCompatActivity(), KoinComponent {
         }
         super.onCreate(savedInstanceState)
         deeplinkManager.onActivityCreate(this, savedInstanceState)
+        observeTavuBackgroundMessages()
         binding = ActivityMainBinding.inflate(layoutInflater)
         val view = binding.root
 
@@ -791,6 +795,21 @@ class MainActivity : AppCompatActivity(), KoinComponent {
             safeFindNavController(R.id.nav_host_fragment_container_view).popBackStack(R.id.nav_calendar, true)
             if (dayToShow != null) navigateTo(Navigation.Deeplink.toMonth(dayToShow))
             else navigateTo(Navigation.Deeplink.toMonth())
+        }
+    }
+
+    /** TAVU: results of background saves / deletes (see TavuBackground), with "Reopen" on failure. */
+    private fun observeTavuBackgroundMessages() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                TavuBackground.messages.collect { message ->
+                    val snackbar = displaySnackBar(message.text)
+                    val reopenUri = message.reopenUri
+                    if (message.actionLabel != null && reopenUri != null) {
+                        snackbar.setAction(message.actionLabel) { safeNavigateToDialogFragment(reopenUri) }
+                    }
+                }
+            }
         }
     }
 

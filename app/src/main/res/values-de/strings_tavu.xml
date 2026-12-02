@@ -17,4 +17,9 @@
     <string name="tavu_pending_tasks_range">Aus den letzten %d Tagen</string>
     <string name="tavu_pending_tasks_none">Keine offenen Aufgaben</string>
     <string name="tavu_task_mark_open">Als nicht erledigt markieren</string>
+    <string name="tavu_saving">Wird gespeichert …</string>
+    <string name="tavu_deleting">Wird gelöscht …</string>
+    <string name="tavu_save_failed">Speichern fehlgeschlagen: %s</string>
+    <string name="tavu_delete_failed">Löschen fehlgeschlagen: %s</string>
+    <string name="tavu_reopen">Erneut öffnen</string>
 </resources>

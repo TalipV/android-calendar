@@ -17,4 +17,9 @@
     <string name="tavu_pending_tasks_range">From the last %d days</string>
     <string name="tavu_pending_tasks_none">No pending tasks</string>
     <string name="tavu_task_mark_open">Mark uncompleted</string>
+    <string name="tavu_saving">Saving…</string>
+    <string name="tavu_deleting">Deleting…</string>
+    <string name="tavu_save_failed">Could not save: %s</string>
+    <string name="tavu_delete_failed">Could not delete: %s</string>
+    <string name="tavu_reopen">Reopen</string>
 </resources>

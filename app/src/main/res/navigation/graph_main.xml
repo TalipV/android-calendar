@@ -238,6 +238,11 @@
             android:id="@+id/deepLink4"
             android:autoVerify="true"
             app:uri="proton-calendar://protonmail.com/event/create?prefill={prefill}&amp;userId={userId}&amp;startMillis={startMillis}&amp;endMillis={endMillis}&amp;timeZoneId={timeZoneId}&amp;allDay={allDay}&amp;title={title}&amp;description={description}&amp;location={location}&amp;rRule={rRule}" />
+        <!-- TAVU: reopen the form after a failed background save -->
+        <deepLink
+            android:id="@+id/deepLinkTavuRestore"
+            android:autoVerify="true"
+            app:uri="proton-calendar://protonmail.com/event/tavuRestore?eventId={eventId}&amp;calendarId={calendarId}&amp;occurrenceNumber={occurrenceNumber}&amp;tavuRestore={tavuRestore}" />
         <!-- TAVU: new task (event form in task mode) -->
         <deepLink
             android:id="@+id/deepLinkTavuTask"
@@ -328,6 +333,10 @@
             android:defaultValue="0" />
         <argument
             android:name="tavuTask"
+            app:argType="boolean"
+            android:defaultValue="false" />
+        <argument
+            android:name="tavuRestore"
             app:argType="boolean"
             android:defaultValue="false" />
         <action

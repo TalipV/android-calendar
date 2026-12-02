@@ -392,6 +392,9 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
                         location = location,
                         rRule = rRule
                     )
+                } else if (navigationArguments.tavuRestore) {
+                    // TAVU: form with the input of a failed background save
+                    eventViewModel.initialiseTavuRestore(userId, featureFlagViewModel.enabledMeetIntegrations())
                 } else if (duplicateEventId != null && duplicateCalendarId != null) {
                     // TAVU: new event prefilled with a copy of an existing one
                     eventViewModel.initialiseDuplicate(

@@ -86,6 +86,8 @@ import me.proton.android.calendar.domain.model.Calendar
 import me.proton.android.calendar.domain.model.Event
 import me.proton.android.calendar.domain.model.EventKey
 import me.proton.android.calendar.tavu.tasks.TaskTitle
+import me.proton.android.calendar.tavu.background.TavuBackground
+import me.proton.android.calendar.common.Navigation
 import me.proton.android.calendar.domain.model.key
 import me.proton.android.calendar.domain.model.MeetIntegrationType
 import me.proton.android.calendar.domain.model.Notification
@@ -1269,6 +1271,120 @@ class EventViewModel @Inject constructor(
         rruleManuallyEdited = true
         event.iCalEvent.setRecurrenceRule(recurrence)
         _event.postValue(event)
+    }
+
+    /** TAVU: form input of a background save that failed, for "Reopen" (see [initialiseTavuRestore]). */
+    private data class TavuRestoreSnapshot(
+        val event: Event,
+        val eventId: String?,
+        val calendarId: String?,
+        val occurrenceNumber: Int
+    )
+
+    private var tavuRestoreSnapshot: TavuRestoreSnapshot? = null
+
+    /**
+     * TAVU: closes the form right away (snackbar "Saving...") and runs the save use case in
+     * [TavuBackground.scope]; success or failure is reported through [TavuBackground.messages].
+     * On failure the form input is kept for "Reopen".
+     */
+    private fun tavuSaveInBackground(
+        eventCopy: Event,
+        editOption: EventEditDeleteOption?,
+        occurrenceNumber: Int,
+        timeFormatIs24Hours: Boolean,
+        sendEmailUpdate: Boolean?
+    ) {
+        val isEdit = eventLiveData.value?.isSyncedWithApi() == true
+        val originalDbEvent = dbEvent
+        val userSettings = userSettings
+        val zoneId = eventTimeZoneId
+        val userId = userId
+        val rruleEdited = rruleManuallyEdited
+        val isCreate = isCreate
+        val snapshot = TavuRestoreSnapshot(
+            Event.from(event),
+            eventId = if (isEdit) originalDbEvent?.id else null,
+            calendarId = if (isEdit) originalDbEvent?.calendar?.id else null,
+            occurrenceNumber = occurrenceNumber
+        )
+
+        val shown = eventLiveData.value
+        eventFormState.value = EventState.Idle
+        eventFormSnackState.value = EventSnackState.DisplaySnackReturnToMonth(
+            resourceProvider.provideString(R.string.tavu_saving),
+            shown?.getStart(displayTimeZoneId)?.toLocalDate(),
+            if (shown?.isAllDay() == false) shown.getStart(displayTimeZoneId).toLocalTime() else null
+        )
+
+        TavuBackground.scope.launch {
+            val result = runCatching {
+                handleSaveUseCase.handleSave(
+                    editOption, occurrenceNumber, timeFormatIs24Hours, emptyMap(), eventCopy, originalDbEvent,
+                    userSettings, zoneId, userId, rruleEdited, isCreate, sendEmailUpdate
+                )
+            }.getOrElse { UseCase.Result.Error(it.message ?: it.toString()) }
+            runCatching { handleAlarmsUseCase.execute(userId) }
+
+            if (result is UseCase.Result.Success<*>) {
+                widgetRefresher.broadcastRefresh()
+                generateProtonMeetUrlUseCase.onMeetUrlSynced()
+                if (!eventCopy.calendar.display) runCatching { updateCalendarDisplay(eventCopy.calendar, true) }
+                TavuBackground.post(
+                    TavuBackground.Message(
+                        resourceProvider.provideString(if (isEdit) R.string.snack_event_updated else R.string.snack_event_created)
+                    )
+                )
+            } else {
+                val reason = when (result) {
+                    is UseCase.Result.Error -> result.userErrorMessage ?: result.message
+                    is UseCase.Result.InvalidParams -> result.userErrorMessage ?: result.message
+                    else -> ""
+                }
+                logger.e("TAVU background save failed: $reason")
+                tavuRestoreSnapshot = snapshot
+                TavuBackground.post(
+                    TavuBackground.Message(
+                        resourceProvider.provideString(R.string.tavu_save_failed, reason),
+                        resourceProvider.provideString(R.string.tavu_reopen),
+                        Navigation.Deeplink.toTavuRestore(snapshot.eventId, snapshot.calendarId, snapshot.occurrenceNumber)
+                    )
+                )
+            }
+        }
+    }
+
+    /** TAVU: "Reopen" after a failed background save: the form with the unsaved input. */
+    suspend fun initialiseTavuRestore(userId: UserId, meetIntegrations: Set<MeetIntegrationType>): InitResult {
+        val snapshot = tavuRestoreSnapshot ?: return InitResult.Error.Default("TAVU: nothing to restore")
+        val result = initialise(
+            userId,
+            editMode = true,
+            meetIntegrations = meetIntegrations,
+            eventId = snapshot.eventId,
+            calendarId = snapshot.calendarId,
+            occurrenceNumber = snapshot.occurrenceNumber.takeIf { it != 0 },
+            initStartDate = null,
+            initStartTime = null,
+            tavuTask = TaskTitle.isTask(snapshot.event.summary)
+        )
+        if (result != InitResult.Success) return result
+        event = Event.from(snapshot.event)
+        loadSettingsForCalendar(event.calendar.id)
+        tavuTaskMode = TaskTitle.isTask(event.summary)
+        markEventAsEdited()
+        tavuRestoreSnapshot = null
+        _event.postValue(event)
+        return InitResult.Success
+    }
+
+    /** TAVU: delete in the background: close the details now ("Deleting..."), report the result later. */
+    private var tavuDeleteInBackground = false
+
+    private fun tavuStartBackgroundDelete() {
+        tavuDeleteInBackground = true
+        eventDetailsState.value = EventState.Idle
+        eventDetailsSnackState.value = EventSnackState.DisplaySnackReturnToMonth(resourceProvider.provideString(R.string.tavu_deleting))
     }
 
     /**
@@ -2495,6 +2611,13 @@ class EventViewModel @Inject constructor(
 
         val eventCopy = Event.from(event)
 
+        // TAVU: without attendees nothing needs the user any more: close the form now and finish
+        // saving in the background (result as snackbar through TavuBackground)
+        if (sendPreferences.isEmpty() && event.iCalEvent.attendees.isNullOrEmpty() && dbEvent?.iCalEvent?.attendees.isNullOrEmpty()) {
+            tavuSaveInBackground(eventCopy, editOption, occurrenceNumber, timeFormatIs24Hours, sendEmailUpdate)
+            return
+        }
+
         val handleSaveResult = handleSaveUseCase.handleSave(
             editOption,
             occurrenceNumber,
@@ -3432,6 +3555,7 @@ class EventViewModel @Inject constructor(
                 else EventEditDeleteOption.ALL_EVENTS
             } else EventEditDeleteOption.ALL_EVENTS
 
+        tavuStartBackgroundDelete() // TAVU
         val deleteResult = handleDeleteUseCase.handleDelete(
             userId,
             event.id,
@@ -3459,6 +3583,7 @@ class EventViewModel @Inject constructor(
                 object: BaseDialogFragment.DialogListener {
                     override fun onPositive(selectedItem: Int) {
                         coroutineScope.launch {
+                            tavuStartBackgroundDelete() // TAVU
                             // Delete all events from chain
                             val deleteResult = handleDeleteUseCase.handleDelete(userId, event.id, event.calendar.id,
                                 EventEditDeleteOption.ALL_EVENTS, null)
@@ -3493,6 +3618,7 @@ class EventViewModel @Inject constructor(
                 object: BaseDialogFragment.DialogListener {
                     override fun onPositive(selectedItem: Int) {
                         coroutineScope.launch {
+                            tavuStartBackgroundDelete() // TAVU
 
                             val deleteResult =
                                 if (dbEvent?.isSingleOccurrenceRecurring(displayTimeZoneId) == true) {
@@ -3528,6 +3654,24 @@ class EventViewModel @Inject constructor(
     private fun handleDeleteResult(deleteResult: UseCase.Result, deleteType: DeleteType, mailSent: Boolean? = null) {
         // Post deleting event value to false to stop loading state
         eventDetailsState.value = EventState.Idle
+
+        // TAVU: the details are closed already; report through TavuBackground
+        if (tavuDeleteInBackground) {
+            tavuDeleteInBackground = false
+            if (deleteResult is UseCase.Result.Success<*>) {
+                widgetRefresher.broadcastRefresh()
+                TavuBackground.post(TavuBackground.Message(resourceProvider.provideString(R.string.snack_event_deleted)))
+            } else {
+                val reason = when (deleteResult) {
+                    is UseCase.Result.Error -> deleteResult.userErrorMessage ?: deleteResult.message
+                    is UseCase.Result.InvalidParams -> deleteResult.userErrorMessage ?: deleteResult.message
+                    else -> ""
+                }
+                logger.e("TAVU background delete failed: $reason")
+                TavuBackground.post(TavuBackground.Message(resourceProvider.provideString(R.string.tavu_delete_failed, reason)))
+            }
+            return
+        }
 
         if (deleteResult is UseCase.Result.Success<*>) {
             widgetRefresher.broadcastRefresh()

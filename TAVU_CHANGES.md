@@ -329,3 +329,33 @@ letter spacing, no extra line spacing, medium title), chip radius 12dp, larger d
 always shown (upstream: only with the remote feature flag `isLogsExportEnabled`), to debug our
 changes on the phone.
 
+## 13. Saving and deleting in the background (since 2.34.2.10)
+
+Upstream keeps the form / details open with a loading state until the server answered. Like
+Google Calendar, they now close right away; the work continues in the background.
+
+- New `tavu/background/TavuBackground.kt`: app-wide `scope` (main dispatcher, outlives
+  fragments) and `messages` (result snackbars).
+- `presentation/calendar/viewModel/EventViewModel.kt`:
+  - `handleSave`: for events without attendees (nothing to ask or mail any more) it calls
+    `tavuSaveInBackground` after the meet preparation: the form closes with "Saving…"
+    (`DisplaySnackReturnToMonth`), `HandleSaveUseCase` + `HandleAlarmsUseCase` run in
+    `TavuBackground.scope`, then "Event created/updated" or "Could not save: <reason>" with
+    "Reopen". Events with attendees keep the upstream flow.
+  - "Reopen": `TavuRestoreSnapshot` keeps the form input; `initialiseTavuRestore` initialises
+    the form like create/edit and puts the input back.
+  - Delete without participants (single event, recurring with "this / all" choice, disabled
+    calendar): `tavuStartBackgroundDelete()` closes the details with "Deleting…" right after
+    the confirmation; `handleDeleteResult` reports through `TavuBackground` instead of the
+    (closed) details. Deleting as organizer / attendee keeps the upstream flow.
+- `presentation/calendar/fragment/EventFormFragment.kt`: new init branch for `tavuRestore`.
+- `res/navigation/graph_main.xml`: argument `tavuRestore`, deep link `deepLinkTavuRestore`;
+  `common/Navigation.kt`: `toTavuRestore(...)`.
+- `presentation/main/MainActivity.kt`: `observeTavuBackgroundMessages()` shows the result
+  snackbars (with the "Reopen" action).
+- Strings `tavu_saving`, `tavu_deleting`, `tavu_save_failed`, `tavu_delete_failed`,
+  `tavu_reopen`.
+
+Also since 2.34.2.10: in the widget, single-line blocks (all-day events without subheader) get
+the same top padding as the pending row, so their title is centered.
+
