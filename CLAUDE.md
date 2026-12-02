@@ -10,6 +10,17 @@ what and why). Update it in the same commit as every change. Mark our code chang
 files with `TAVU:` comments; keep our strings in `res/values*/strings_tavu.xml` and our
 resources prefixed with `tavu_`.
 
+## Staying close to upstream
+
+Talip does not want this fork to drift away from the original Proton Calendar. Whenever we work
+on this app (new features, fixes), check now and then whether upstream has a newer release than
+our base (see `TAVU_CHANGES.md`, "Upstream base"): list the release branches of
+ProtonMail/android-calendar (`gh api repos/ProtonMail/android-calendar/branches --paginate --jq '.[].name'`).
+Not on a fixed schedule and not as a background job, but as part of our sessions. If there is a
+newer release, tell Talip and offer to merge it (then reset `tavuVersion` to 1, update the base
+in `TAVU_CHANGES.md` and check every entry there against the new upstream code). Keep our
+changes small and marked (`TAVU:`), so such merges stay easy.
+
 ## Versioning
 
 - `Config.versionName` in `app/build.gradle.kts` is the upstream Proton version. Never change it
