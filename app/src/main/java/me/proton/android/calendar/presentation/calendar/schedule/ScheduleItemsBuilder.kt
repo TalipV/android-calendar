@@ -3,6 +3,7 @@ package me.proton.android.calendar.presentation.calendar.schedule
 import me.proton.android.calendar.common.utils.DateTimeUtilsImpl
 import me.proton.android.calendar.common.utils.ICalUtilsImpl.sortUiEventsForAgendaView
 import me.proton.android.calendar.domain.model.UiEvent
+import me.proton.android.calendar.tavu.tasks.TaskTitle
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -28,7 +29,13 @@ object ScheduleItemsBuilder {
         now: ZonedDateTime,
         weekStart: DayOfWeek
     ): List<ScheduleItem> {
-        val eventsByDay = groupByDay(fromDate, toDate, events, timeZoneId)
+        // Open tasks of earlier days are not shown on their day but as "pending" on today
+        val zone = ZoneId.of(timeZoneId)
+        val (pendingTasks, otherEvents) = events.partition { event ->
+            TaskTitle.isTask(event.summary) && !TaskTitle.isDone(event.summary) &&
+                event.dateStart.withZoneSameInstant(zone).toLocalDate().isBefore(today)
+        }
+        val eventsByDay = groupByDay(fromDate, toDate, otherEvents, timeZoneId)
         val items = mutableListOf<ScheduleItem>()
 
         var day = fromDate
@@ -47,7 +54,10 @@ object ScheduleItemsBuilder {
                 val nowLineIndex = dayEvents
                     .indexOfFirst { !it.isAllDay && it.spansSingleDay() && it.dateStart.isAfter(now) }
                     .let { if (it == -1) dayEvents.size else it }
-                items += ScheduleItem.Day(day, dayEvents, isToday = true, nowLineIndex = nowLineIndex)
+                items += ScheduleItem.Day(
+                    day, dayEvents, isToday = true, nowLineIndex = nowLineIndex,
+                    pendingTasks = pendingTasks.sortedBy { it.dateStart }
+                )
             } else if (dayEvents.isNotEmpty()) {
                 items += ScheduleItem.Day(day, dayEvents, isToday = false, nowLineIndex = null)
             }

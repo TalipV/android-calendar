@@ -4,6 +4,8 @@ import android.content.res.ColorStateList
 import android.os.Bundle
 import android.text.SpannableString
 import android.view.LayoutInflater
+import android.view.Menu
+import androidx.appcompat.widget.PopupMenu
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
@@ -100,6 +102,9 @@ import me.proton.android.calendar.presentation.calendar.customView.MonthLayoutGe
 import me.proton.android.calendar.presentation.calendar.fragment.ItemMiniCalendarFragment.Companion.calculateAdapterHeight
 import me.proton.android.calendar.presentation.calendar.pagerAdapter.AgendaPagerAdapter
 import me.proton.android.calendar.presentation.calendar.schedule.ScheduleController
+import me.proton.android.calendar.tavu.tasks.TaskEditorFragment
+import me.proton.android.calendar.tavu.tasks.TaskService
+import me.proton.android.calendar.tavu.tasks.TaskTitle
 import me.proton.android.calendar.presentation.calendar.pagerAdapter.MiniCalendarPagerAdapter
 import me.proton.android.calendar.presentation.calendar.pagerAdapter.MonthPagerAdapter
 import me.proton.android.calendar.presentation.calendar.viewModel.CalendarViewModel
@@ -138,6 +143,10 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
     private lateinit var agendaPagerAdapter: AgendaPagerAdapter
     // TAVU: schedule view, shown instead of the agenda in agenda mode
     private lateinit var tavuSchedule: ScheduleController
+
+    // TAVU: tasks (stored as Proton events, see tavu.tasks.TaskTitle)
+    @Inject
+    lateinit var taskService: TaskService
     private lateinit var monthPagerAdapter: MonthPagerAdapter
 
     private val navigationArguments: MonthFragmentArgs by navArgs()
@@ -222,7 +231,23 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
 
         // TAVU: the "+" moved from the toolbar to a button bottom right; it runs the same code
         buttonCreate.visibleOrGone(false)
-        binding.tavuCreateEventButton.setOnClickListener { buttonCreate.performClick() }
+        // TAVU: like Google, the button offers "Event" and "Task"
+        binding.tavuCreateEventButton.setOnClickListener { anchor ->
+            PopupMenu(requireContext(), anchor).apply {
+                menu.add(Menu.NONE, 1, 0, R.string.tavu_event)
+                menu.add(Menu.NONE, 2, 1, R.string.tavu_task)
+                setOnMenuItemClickListener { item ->
+                    when (item.itemId) {
+                        1 -> buttonCreate.performClick()
+                        else -> TaskEditorFragment.showNew(
+                            childFragmentManager,
+                            calendarViewModel.selectedDateTime.value?.first ?: LocalDate.now(timeZoneId)
+                        )
+                    }
+                    true
+                }
+            }.show()
+        }
 
         buttonCreate.setOnSingleClickListener {
             lifecycleScope.launch {
@@ -424,18 +449,27 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
         tavuSchedule = ScheduleController(
             viewLifecycleOwner,
             binding.tavuScheduleList,
-            calendarViewModel
-        ) { event ->
-            if (event.decryptionStatus == Event.DecryptionStatus.Success) {
-                findNavController().navigate(
-                    Navigation.Deeplink.toEventDetails(
-                        eventId = event.id,
-                        calendarId = event.calendarId,
-                        occurrenceNumber = event.occurrenceNumber
+            calendarViewModel,
+            onEventClick = { event ->
+                if (event.decryptionStatus == Event.DecryptionStatus.Success) {
+                    findNavController().navigate(
+                        Navigation.Deeplink.toEventDetails(
+                            eventId = event.id,
+                            calendarId = event.calendarId,
+                            occurrenceNumber = event.occurrenceNumber
+                        )
                     )
-                )
+                }
+            },
+            // TAVU: tasks open the task editor; the check circle marks them done / open
+            onTaskClick = { task -> TaskEditorFragment.showExisting(childFragmentManager, task.id, task.calendarId) },
+            onTaskToggle = { task ->
+                lifecycleScope.launch {
+                    val ok = taskService.setDone(task.id, task.calendarId, !TaskTitle.isDone(task.summary))
+                    if (!ok) requireActivity().displaySnackBar(getString(R.string.tavu_task_save_error))
+                }
             }
-        }
+        )
         calendarViewModel.selectedDateTime.observe(viewLifecycleOwner) { selectedDateTime ->
             tavuSchedule.onDateSelected(selectedDateTime.first)
         }

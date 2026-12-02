@@ -5,4 +5,18 @@
     <string name="tavu_action_create_event">New event</string>
     <!-- name of the agenda view mode, which shows the schedule view -->
     <string name="tavu_view_schedule">Schedule</string>
+    <string name="tavu_task">Task</string>
+    <string name="tavu_event">Event</string>
+    <string name="tavu_save">Save</string>
+    <string name="tavu_add_title">Add title</string>
+    <string name="tavu_add_details">Add details</string>
+    <string name="tavu_all_day">All-day</string>
+    <string name="tavu_task_hint">Task: saved as a Proton event, ticked off here</string>
+    <string name="tavu_task_mark_done">Mark completed</string>
+    <string name="tavu_task_mark_open">Mark uncompleted</string>
+    <string name="tavu_task_save_error">The task could not be saved</string>
+    <plurals name="tavu_pending_tasks">
+        <item quantity="one">%d pending task</item>
+        <item quantity="other">%d pending tasks</item>
+    </plurals>
 </resources>

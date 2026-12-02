@@ -262,7 +262,8 @@ class CalendarWidgetUpdateCoordinator(
             .timeFormatIs24Hour(DateFormat.is24HourFormat(context))
 
         val res = withTimeoutOrNull(1.minutes) {
-            getUiEventsUseCase.execute(userId, fromDate, toDate, zoneId.id)
+            // TAVU: from 90 days back, so open tasks of earlier days show as "N pending tasks"
+            getUiEventsUseCase.execute(userId, fromDate.minusDays(TAVU_PENDING_TASK_DAYS), toDate, zoneId.id)
                 .firstOrNull { it !is CalendarsRepository.GetEventsResult.Success || !it.isSkeleton }
         }
 
@@ -326,3 +327,6 @@ class CalendarWidgetUpdateCoordinator(
         }
     }
 }
+
+// TAVU: how far back the widget looks for open tasks
+private const val TAVU_PENDING_TASK_DAYS = 90L

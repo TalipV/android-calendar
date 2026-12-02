@@ -18,9 +18,11 @@ import me.proton.android.calendar.common.utils.TavuColors
 import me.proton.android.calendar.databinding.TavuItemScheduleDayBinding
 import me.proton.android.calendar.databinding.TavuItemScheduleEventBinding
 import me.proton.android.calendar.databinding.TavuItemScheduleMonthBinding
+import me.proton.android.calendar.databinding.TavuItemSchedulePendingBinding
 import me.proton.android.calendar.databinding.TavuItemScheduleWeekBinding
 import me.proton.android.calendar.domain.model.Event
 import me.proton.android.calendar.domain.model.UiEvent
+import me.proton.android.calendar.tavu.tasks.TaskTitle
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -31,11 +33,16 @@ import java.util.Locale
  * "Schedule" in the dark theme: day label on the left, events as blocks in the event color.
  */
 class ScheduleAdapter(
-    private val onEventClick: (UiEvent) -> Unit
+    private val onEventClick: (UiEvent) -> Unit,
+    private val onTaskClick: (UiEvent) -> Unit,
+    private val onTaskToggle: (UiEvent) -> Unit
 ) : ListAdapter<ScheduleItem, RecyclerView.ViewHolder>(DIFF) {
 
     var timeZoneId: String = "UTC"
     var is24Hour: Boolean = true
+
+    /** "N pending tasks" on today is expanded (shows the tasks). */
+    private var pendingExpanded = false
 
     override fun getItemViewType(position: Int) = when (getItem(position)) {
         is ScheduleItem.MonthHeader -> TYPE_MONTH
@@ -103,11 +110,16 @@ class ScheduleAdapter(
             val container = binding.eventsContainer
             container.removeAllViews()
             val inflater = LayoutInflater.from(context)
+            // "N pending tasks" goes after the all-day/multi-day events at the top (like Google)
+            val pendingIndex = item.events.indexOfFirst { !it.isAllDay && it.spansSingleDay() }
+                .let { if (it == -1) item.events.size else it }
             item.events.forEachIndexed { index, event ->
+                if (index == pendingIndex) addPending(inflater, container, item)
                 if (index == item.nowLineIndex) inflater.inflate(R.layout.tavu_item_schedule_now, container, true)
                 container.addView(eventView(inflater, container, event, item.date))
             }
-            if (item.isToday && item.events.isEmpty()) {
+            if (pendingIndex == item.events.size) addPending(inflater, container, item)
+            if (item.isToday && item.events.isEmpty() && item.pendingTasks.isEmpty()) {
                 val empty = TextView(context, null, 0, R.style.Text_Default_Weak)
                 empty.text = context.getString(R.string.agenda_no_events)
                 empty.setPadding(0, dp(8), 0, dp(8))
@@ -118,9 +130,28 @@ class ScheduleAdapter(
             }
         }
 
-        private fun eventView(inflater: LayoutInflater, parent: ViewGroup, event: UiEvent, date: LocalDate): View {
+        private fun addPending(inflater: LayoutInflater, container: ViewGroup, item: ScheduleItem.Day) {
+            if (item.pendingTasks.isEmpty()) return
+            val row = TavuItemSchedulePendingBinding.inflate(inflater, container, true)
+            val count = item.pendingTasks.size
+            row.textPending.text = container.resources.getQuantityString(R.plurals.tavu_pending_tasks, count, count)
+            row.textPending.setTextColor(ContextCompat.getColor(container.context, R.color.text_norm))
+            row.root.setOnClickListener {
+                pendingExpanded = !pendingExpanded
+                bindingAdapterPosition.takeIf { it != RecyclerView.NO_POSITION }?.let { notifyItemChanged(it) }
+            }
+            if (pendingExpanded) {
+                item.pendingTasks.forEach { task -> container.addView(eventView(inflater, container, task, item.date, overdue = true)) }
+            }
+        }
+
+        private fun eventView(inflater: LayoutInflater, parent: ViewGroup, event: UiEvent, date: LocalDate, overdue: Boolean = false): View {
             val chip = TavuItemScheduleEventBinding.inflate(inflater, parent, false)
             val decrypted = event.decryptionStatus == Event.DecryptionStatus.Success && !event.isSkeleton
+            if (decrypted && TaskTitle.isTask(event.summary)) {
+                bindTask(chip, event, overdue)
+                return chip.root
+            }
 
             chip.textTitle.text =
                 if (decrypted) event.summary?.takeIf { it.isNotBlank() } ?: "–"
@@ -146,6 +177,38 @@ class ScheduleAdapter(
 
             chip.root.setOnClickListener { onEventClick(event) }
             return chip.root
+        }
+
+        /** Task: Google task blue, check circle (tap = done/open), struck through when done. */
+        private fun bindTask(chip: TavuItemScheduleEventBinding, event: UiEvent, overdue: Boolean) {
+            val context = chip.root.context
+            val done = TaskTitle.isDone(event.summary)
+            val background = ContextCompat.getColor(context, R.color.tavu_task_background)
+            chip.root.backgroundTintList = ColorStateList.valueOf(background)
+            chip.taskCheck.visibility = View.VISIBLE
+            chip.taskCheck.setImageResource(if (done) R.drawable.tavu_ic_task_done else R.drawable.tavu_ic_task_open)
+            chip.taskCheck.imageTintList = ColorStateList.valueOf(Color.WHITE)
+            chip.textBlock.setPaddingRelative(dp(6), dp(6), dp(12), dp(6))
+
+            chip.textTitle.text = TaskTitle.display(event.summary)?.takeIf { it.isNotBlank() } ?: "–"
+            chip.textTitle.setTextColor(Color.WHITE)
+            chip.textSubtitle.setTextColor(Color.WHITE)
+            val zone = java.time.ZoneId.of(timeZoneId)
+            val time = if (event.isAllDay) null else event.dateStart.formatTime(timeZoneId, is24Hour)
+            val subtitle = if (overdue) {
+                val day = event.dateStart.withZoneSameInstant(zone).toLocalDate()
+                    .format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault()))
+                listOfNotNull(day, time).joinToString(", ")
+            } else time
+            chip.textSubtitle.text = subtitle
+            chip.textSubtitle.visibility = if (subtitle.isNullOrEmpty()) View.GONE else View.VISIBLE
+
+            chip.textTitle.setStrikeThrough(done)
+            chip.textSubtitle.setStrikeThrough(done)
+            chip.root.alpha = if (done) 0.6f else 1f
+
+            chip.taskCheck.setOnClickListener { onTaskToggle(event) }
+            chip.root.setOnClickListener { onTaskClick(event) }
         }
 
         private fun parseColor(color: String) = runCatching { Color.parseColor(color) }.getOrDefault(Color.GRAY)

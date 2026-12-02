@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TAVU: editor of a task, laid out like Google Calendar's task editor -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background_norm"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="24dp">
+
+        <!-- close + save -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="8dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="16dp">
+
+            <ImageButton
+                android:id="@+id/button_close"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="start|center_vertical"
+                android:background="?android:selectableItemBackgroundBorderless"
+                android:contentDescription="@android:string/cancel"
+                android:src="@drawable/ic_proton_cross"
+                android:tint="@color/icon_norm" />
+
+            <TextView
+                android:id="@+id/button_save"
+                style="@style/Text.Default"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_gravity="end|center_vertical"
+                android:background="@drawable/tavu_save_button"
+                android:foreground="?android:selectableItemBackground"
+                android:gravity="center"
+                android:paddingStart="28dp"
+                android:paddingEnd="28dp"
+                android:text="@string/tavu_save"
+                android:textColor="#062E6F" />
+        </FrameLayout>
+
+        <EditText
+            android:id="@+id/edit_title"
+            style="@style/Text.Default"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="64dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginEnd="16dp"
+            android:background="@null"
+            android:hint="@string/tavu_add_title"
+            android:importantForAutofill="no"
+            android:inputType="textCapSentences"
+            android:textSize="26sp" />
+
+        <TextView
+            style="@style/Text.DefaultSmall.Weak"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="64dp"
+            android:layout_marginTop="12dp"
+            android:text="@string/tavu_task_hint" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="20dp"
+            android:background="@color/separator_norm" />
+
+        <!-- all-day -->
+        <LinearLayout
+            android:id="@+id/row_all_day"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:background="?android:selectableItemBackground"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="16dp">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_proton_clock"
+                app:tint="@color/icon_norm"
+                xmlns:app="http://schemas.android.com/apk/res-auto" />
+
+            <TextView
+                style="@style/Text.Default"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="20dp"
+                android:layout_weight="1"
+                android:text="@string/tavu_all_day" />
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/switch_all_day"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="false"
+                android:focusable="false" />
+        </LinearLayout>
+
+        <!-- date + time -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:orientation="horizontal"
+            android:paddingStart="64dp"
+            android:paddingEnd="16dp">
+
+            <TextView
+                android:id="@+id/text_date"
+                style="@style/Text.Default"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?android:selectableItemBackground"
+                android:gravity="center_vertical"
+                tools:text="Wed, 2 Dec 2026" />
+
+            <TextView
+                android:id="@+id/text_time"
+                style="@style/Text.Default"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:background="?android:selectableItemBackground"
+                android:gravity="center_vertical|end"
+                android:paddingStart="16dp"
+                tools:text="20:00" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="8dp"
+            android:background="@color/separator_norm" />
+
+        <!-- details -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="top"
+            android:minHeight="64dp"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingTop="20dp"
+            android:paddingEnd="16dp">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_proton_text_align_left"
+                app:tint="@color/icon_norm"
+                xmlns:app="http://schemas.android.com/apk/res-auto" />
+
+            <EditText
+                android:id="@+id/edit_details"
+                style="@style/Text.Default"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="20dp"
+                android:layout_weight="1"
+                android:background="@null"
+                android:hint="@string/tavu_add_details"
+                android:importantForAutofill="no"
+                android:inputType="textMultiLine|textCapSentences" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="20dp"
+            android:background="@color/separator_norm" />
+
+        <!-- existing reminders only: done / delete -->
+        <TextView
+            android:id="@+id/button_done"
+            style="@style/Text.Default"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:background="?android:selectableItemBackground"
+            android:drawablePadding="20dp"
+            android:gravity="center_vertical"
+            android:paddingStart="20dp"
+            android:paddingEnd="16dp"
+            android:visibility="gone"
+            tools:text="Mark completed"
+            tools:visibility="visible" />
+
+        <TextView
+            android:id="@+id/button_delete"
+            style="@style/Text.Default"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:background="?android:selectableItemBackground"
+            android:drawablePadding="20dp"
+            android:gravity="center_vertical"
+            android:paddingStart="20dp"
+            android:paddingEnd="16dp"
+            android:text="@string/action_delete"
+            android:visibility="gone"
+            tools:visibility="visible" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

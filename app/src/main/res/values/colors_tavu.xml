@@ -7,4 +7,7 @@
     <color name="tavu_today_text">#0B1D3D</color>
     <color name="tavu_today_weekday">#9CB7EE</color>
     <color name="tavu_now_line">#E4E4E6</color>
+    <!-- tasks (Google Calendar task blue) -->
+    <color name="tavu_task_background">#6B8CDD</color>
+    <color name="tavu_pending_background">#292D38</color>
 </resources>

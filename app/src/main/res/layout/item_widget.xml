@@ -93,12 +93,24 @@
         android:paddingEnd="12dp"
         android:paddingBottom="8dp">
 
+        <!-- TAVU: check circle of tasks / pending tasks (gone for events) -->
+        <ImageView
+            android:id="@+id/iv_tavu_task_icon"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:layout_marginEnd="8dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/tavu_ic_task_open"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/tv_event_header"
             style="@style/Text.DefaultSmall.Strong"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_alignParentStart="true"
+            android:layout_toEndOf="@id/iv_tavu_task_icon"
             android:layout_toStartOf="@id/tv_event_header_day_indicator"
             android:ellipsize="end"
             android:maxLines="1"
@@ -119,7 +131,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_below="@id/tv_event_header"
-            android:layout_alignParentStart="true"
+            android:layout_toEndOf="@id/iv_tavu_task_icon"
             android:ellipsize="end"
             android:maxLines="1"
             tools:text="11:00 - 13:00" />

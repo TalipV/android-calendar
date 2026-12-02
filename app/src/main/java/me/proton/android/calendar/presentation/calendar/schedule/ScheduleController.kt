@@ -39,9 +39,11 @@ class ScheduleController(
     private val lifecycleOwner: LifecycleOwner,
     private val recyclerView: RecyclerView,
     private val calendarViewModel: CalendarViewModel,
-    onEventClick: (UiEvent) -> Unit
+    onEventClick: (UiEvent) -> Unit,
+    onTaskClick: (UiEvent) -> Unit,
+    onTaskToggle: (UiEvent) -> Unit
 ) {
-    private val adapter = ScheduleAdapter(onEventClick)
+    private val adapter = ScheduleAdapter(onEventClick, onTaskClick, onTaskToggle)
     private val layoutManager = LinearLayoutManager(recyclerView.context)
 
     private val window = MutableStateFlow<EventsWindow?>(null)
@@ -122,7 +124,10 @@ class ScheduleController(
     private fun loadAround(date: LocalDate, timeZoneId: String) {
         pendingScrollDate = date
         showingRealEvents = false
-        window.value = EventsWindow(date.minusDays(DAYS_BEFORE), date.plusDays(DAYS_AFTER), timeZoneId)
+        // Reach at least PENDING_TASK_DAYS back, so open tasks of earlier days show up as pending on today
+        val today = LocalDate.now(ZoneId.of(timeZoneId))
+        val fromDate = minOf(date.minusDays(DAYS_BEFORE), today.minusDays(PENDING_TASK_DAYS))
+        window.value = EventsWindow(fromDate, date.plusDays(DAYS_AFTER), timeZoneId)
     }
 
     private fun onEventsResult(window: EventsWindow, result: CalendarsRepository.GetEventsResult<UiEvent>) {
@@ -200,5 +205,6 @@ class ScheduleController(
         const val DAYS_BEFORE = 60L
         const val DAYS_AFTER = 120L
         const val EDGE_ITEMS = 8
+        const val PENDING_TASK_DAYS = 90L
     }
 }

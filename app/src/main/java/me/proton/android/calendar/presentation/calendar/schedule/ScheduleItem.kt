@@ -21,15 +21,17 @@ sealed class ScheduleItem {
     }
 
     /**
-     * A day with its events (sorted). For today, [nowLineIndex] is the position of the
-     * current-time line among the events (null on other days); today without events has an
-     * empty [events] list.
+     * A day with its events (sorted; tasks are events too, see `tavu.tasks.TaskTitle`). For
+     * today, [nowLineIndex] is the position of the current-time line among the events (null on
+     * other days); today without events has an empty [events] list.
      */
     data class Day(
         override val date: LocalDate,
         val events: List<UiEvent>,
         val isToday: Boolean,
-        val nowLineIndex: Int?
+        val nowLineIndex: Int?,
+        /** Today only: open tasks of earlier days ("N pending tasks"), oldest first. */
+        val pendingTasks: List<UiEvent> = emptyList()
     ) : ScheduleItem() {
         override val key get() = "d-$date"
     }

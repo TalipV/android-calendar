@@ -1,6 +1,5 @@
 package me.proton.android.calendar
 
-import me.proton.android.calendar.common.utils.TavuColors
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
@@ -12,9 +11,11 @@ import android.net.Uri
 import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
+import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import me.proton.android.calendar.common.Navigation
 import me.proton.android.calendar.common.utils.DateTimeUtilsImpl.formatDayOfWeekMedium
+import me.proton.android.calendar.common.utils.TavuColors
 import me.proton.android.calendar.domain.Logger
 import me.proton.android.calendar.presentation.main.viewModel.MainViewModel
 import org.koin.core.KoinComponent
@@ -130,12 +131,14 @@ internal class CalendarWidgetRemoteViewsService : RemoteViewsService(), KoinComp
     override fun onGetViewFactory(intent: Intent?): RemoteViewsFactory {
         val widgetId = intent?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
             ?: AppWidgetManager.INVALID_APPWIDGET_ID
-        return CalendarWidgetRemoteViewsFactory(widgetId)
+        return CalendarWidgetRemoteViewsFactory(widgetId, applicationContext)
     }
 }
 
 internal class CalendarWidgetRemoteViewsFactory(
-    private val appWidgetId: Int
+    private val appWidgetId: Int,
+    // TAVU: for task colors and the "N pending tasks" text
+    private val context: Context
 ) : RemoteViewsService.RemoteViewsFactory, KoinComponent {
 
     private val cache: WidgetContentCache by inject()
@@ -220,6 +223,7 @@ internal class CalendarWidgetRemoteViewsFactory(
         rv.setTextColor(R.id.tv_event_header, textColor)
         rv.setTextColor(R.id.tv_event_header_day_indicator, textColor)
         rv.setTextColor(R.id.tv_event_subheader, textColor)
+        bindTavuTask(rv, event)
 
         // navigate to month on day container
         rv.setOnClickFillInIntent(
@@ -243,6 +247,44 @@ internal class CalendarWidgetRemoteViewsFactory(
             }
         )
         return rv
+    }
+
+    /** TAVU: tasks in Google task blue with a check circle; "N pending tasks" row on today. */
+    private fun bindTavuTask(rv: RemoteViews, event: WidgetEvent) {
+        val isPendingRow = event.pendingTaskCount > 0
+        rv.setViewVisibility(R.id.iv_tavu_task_icon, if (event.isTask || isPendingRow) View.VISIBLE else View.GONE)
+        if (!event.isTask && !isPendingRow) {
+            rv.setViewVisibility(R.id.tv_event_subheader, View.VISIBLE)
+            return
+        }
+
+        val white = Color.WHITE
+        if (isPendingRow) {
+            rv.setInt(R.id.iv_tavu_event_background, "setColorFilter", ContextCompat.getColor(context, R.color.tavu_pending_background))
+            rv.setImageViewResource(R.id.iv_tavu_task_icon, R.drawable.tavu_ic_task_done)
+            rv.setInt(R.id.iv_tavu_task_icon, "setColorFilter", ContextCompat.getColor(context, R.color.tavu_task_background))
+            rv.setTextViewText(
+                R.id.tv_event_header,
+                context.resources.getQuantityString(R.plurals.tavu_pending_tasks, event.pendingTaskCount, event.pendingTaskCount)
+            )
+            rv.setTextViewText(R.id.tv_event_subheader, "")
+        } else {
+            rv.setInt(R.id.iv_tavu_event_background, "setColorFilter", ContextCompat.getColor(context, R.color.tavu_task_background))
+            rv.setImageViewResource(R.id.iv_tavu_task_icon, if (event.isTaskDone) R.drawable.tavu_ic_task_done else R.drawable.tavu_ic_task_open)
+            rv.setInt(R.id.iv_tavu_task_icon, "setColorFilter", white)
+        }
+        rv.setTextColor(R.id.tv_event_header, white)
+        rv.setTextColor(R.id.tv_event_header_day_indicator, white)
+        rv.setTextColor(R.id.tv_event_subheader, white)
+        rv.setViewVisibility(R.id.tv_event_subheader, if (isPendingRow || event.subheaderContent.isEmpty()) View.GONE else View.VISIBLE)
+        // tasks and the pending row open the app on that day
+        rv.setOnClickFillInIntent(
+            R.id.rl_event_container,
+            Intent().apply {
+                action = MainViewModel.INTENT_ACTION_SHOW_DAY
+                data = Navigation.Deeplink.toMonth(event.happensOn)
+            }
+        )
     }
 
     override fun getLoadingView(): RemoteViews =
@@ -269,4 +311,8 @@ data class WidgetEvent(
     val fullDayCounter: String?,
     val occurrenceNumber: Int,
     val color: String,
+    // TAVU: tasks (see tavu.tasks.TaskTitle) and the "N pending tasks" row on today
+    val isTask: Boolean = false,
+    val isTaskDone: Boolean = false,
+    val pendingTaskCount: Int = 0,
 )

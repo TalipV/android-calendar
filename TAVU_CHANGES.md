@@ -222,3 +222,63 @@ Calendar) in:
 - `WidgetSnapshot.kt` (widget subheader),
 - `presentation/calendar/adapter/EventAdapter.kt` (upstream agenda list),
 - `domain/model/Event.kt` (search result item).
+
+## 11. Tasks like Google Calendar (since 2.34.2.5)
+
+Tasks are stored as **normal Proton events** (synced, encrypted, visible in Proton's own apps);
+only the title marks them (`tavu/tasks/TaskTitle.kt`):
+- open task: `U+2063 + title` (U+2063 INVISIBLE SEPARATOR: not drawn, not whitespace),
+- done task: `U+2063 + "✓ " + title` (Proton's apps show "✓ title").
+This app hides the marker and the "✓ ". A task with a time is an event without duration
+(end = start), a task without time a one-day all-day event; it goes into the default calendar
+and gets the calendar's default notifications (Proton's normal event notifications).
+
+**New package `tavu/tasks/`**
+- `TaskTitle.kt`: marker logic (`isTask`, `isDone`, `display`, `encode`).
+- `TaskService.kt`: load, create, update, mark done/open. Builds the event like the event form
+  does and saves through Proton's `HandleSaveUseCase` (no own server calls), then
+  `HandleAlarmsUseCase`.
+- `TaskEditorFragment.kt` + `res/layout/tavu_fragment_task_editor.xml`: editor like Google's
+  task editor: close, "Save", title, all-day switch, date and time, details; for existing tasks
+  also "Mark completed / uncompleted" and "Delete" (`CalendarViewModel.handleDeleteEvent`).
+  Not (yet) there: repetition, deadline, task lists, attachments.
+
+**Schedule view** (`presentation/calendar/schedule/`)
+- `ScheduleItemsBuilder`: open tasks of earlier days are not shown on their day but as
+  `pendingTasks` of today. `ScheduleItem.Day.pendingTasks` (new).
+- `ScheduleAdapter`: tasks as blue blocks (`tavu_task_background`, Google task blue) with a check
+  circle (`tavu_ic_task_open` / `tavu_ic_task_done`); tap on the circle = done/open, tap on the
+  block = task editor; done tasks struck through and faded. Today: row "N pending tasks"
+  (`tavu_item_schedule_pending.xml`) after the all-day events; tap shows/hides the tasks (with
+  their date).
+- `ScheduleController`: the window reaches at least 90 days back (`PENDING_TASK_DAYS`), so older
+  open tasks are not counted. New callbacks `onTaskClick`, `onTaskToggle`.
+- `res/layout/tavu_item_schedule_event.xml`: horizontal, with the check circle `task_check`.
+
+**`presentation/calendar/fragment/MonthFragment.kt`**
+- Injects `TaskService`; schedule callbacks open the task editor / mark done.
+- The "new event" button opens a menu "Event" / "Task" (event = upstream create code as before,
+  task = task editor for the selected day).
+
+**Widget**
+- `CalendarWidgetUpdateCoordinator.kt`: loads events from 90 days back
+  (`TAVU_PENDING_TASK_DAYS`) instead of from today, for pending tasks.
+- `WidgetSnapshot.kt`: open tasks of earlier days become one "N pending tasks" row on today
+  (it takes today's date column); open tasks stay visible after their time; tasks show only
+  their time (nothing when all-day); titles without marker; done tasks struck through.
+- `CalendarWidget.kt`: `WidgetEvent` has `isTask`, `isTaskDone`, `pendingTaskCount` (new);
+  `bindTavuTask()` colors tasks (task blue + check circle) and the pending row; tasks and the
+  pending row open the app on their day. The factory gets the application context (for colors
+  and the plural text).
+- `res/layout/item_widget.xml`: new `iv_tavu_task_icon` in `rl_event_container`; header and
+  subheader are placed after it.
+
+**New resources**: `drawable/tavu_ic_task_open.xml`, `drawable/tavu_ic_task_done.xml`,
+`drawable/tavu_save_button.xml`, `layout/tavu_item_schedule_pending.xml`, colors
+`tavu_task_background`, `tavu_pending_background`, strings `tavu_task*`, `tavu_event`,
+`tavu_save`, `tavu_add_*`, `tavu_all_day`, plurals `tavu_pending_tasks`.
+
+Known limits: Proton's month/day/week views and search show tasks as normal events (done ones
+with "✓ "); recurring tasks are not supported by the editor; open tasks older than 90 days are
+not shown as pending.
+

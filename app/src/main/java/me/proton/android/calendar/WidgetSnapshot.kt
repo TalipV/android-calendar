@@ -8,6 +8,7 @@ import me.proton.android.calendar.common.utils.ICalUtilsImpl.explodeDayByDay
 import me.proton.android.calendar.domain.ResourceProvider
 import me.proton.android.calendar.domain.model.Event
 import me.proton.android.calendar.domain.model.UiEvent
+import me.proton.android.calendar.tavu.tasks.TaskTitle
 import me.proton.core.util.kotlin.takeIfNotBlank
 import java.time.LocalDate
 import java.time.ZoneId
@@ -30,12 +31,20 @@ internal fun List<UiEvent>.toWidgetSnapshot(
 ): WidgetSnapshot {
     val widgetEvents = mutableListOf<WidgetEvent>()
 
-    this.explodeDayByDay(fromDate, toDate, zoneId.id)
+    // TAVU: open tasks of earlier days become one "N pending tasks" row on today (the list
+    // reaches back before fromDate for this, see CalendarWidgetUpdateCoordinator)
+    val (pendingTasks, otherEvents) = this.partition { event ->
+        TaskTitle.isTask(event.summary) && !TaskTitle.isDone(event.summary) &&
+            event.dateStart.withZoneSameInstant(zoneId).toLocalDate().isBefore(fromDate)
+    }
+
+    otherEvents.explodeDayByDay(fromDate, toDate, zoneId.id)
         .toSortedMap()
         .forEach { entry ->
             if (widgetEvents.size >= MAX_WIDGET_EVENTS) return@forEach
             val sorted = entry.value
-                .filter { !it.isInThePast() }
+                // TAVU: open tasks stay visible after their time (until done)
+                .filter { !it.isInThePast() || (TaskTitle.isTask(it.summary) && !TaskTitle.isDone(it.summary)) }
                 .distinctBy { Triple(it.id, it.calendarId, it.occurrenceNumber) }
                 .sortedBy { "${!it.isAllDay}${it.dateStart.toEpochSecond()}${it.summary}" }
 
@@ -55,7 +64,31 @@ internal fun List<UiEvent>.toWidgetSnapshot(
             }
         }
 
-    if (widgetEvents.isNotEmpty() && widgetEvents.first().happensOn != fromDate) {
+    if (pendingTasks.isNotEmpty()) {
+        // TAVU: the pending row takes the date column of today
+        val first = widgetEvents.firstOrNull()
+        if (first != null && first.happensOn == fromDate) widgetEvents[0] = first.copy(showDateColumn = false)
+        widgetEvents.add(
+            0,
+            WidgetEvent(
+                id = "tavu-pending",
+                calendarId = "",
+                summary = "",
+                subheaderContent = "",
+                isCancelledOrDeclined = false,
+                needsAction = false,
+                failedToDecrypt = false,
+                happensOn = fromDate,
+                showDateColumn = true,
+                showBottomSpacing = first == null || first.happensOn != fromDate,
+                showNoEventsToday = false,
+                fullDayCounter = null,
+                occurrenceNumber = 0,
+                color = "#292D38",
+                pendingTaskCount = pendingTasks.size,
+            )
+        )
+    } else if (widgetEvents.isNotEmpty() && widgetEvents.first().happensOn != fromDate) {
         widgetEvents.add(
             0,
             widgetEvents.first().copy(
@@ -97,7 +130,11 @@ private fun UiEvent.toWidgetEvent(
         this.formatFullDayCounter(happensOn)
     } else null
 
-    val dateText = if (this.isAllDay) {
+    val isTask = TaskTitle.isTask(this.summary)
+    val dateText = if (isTask) {
+        // TAVU: tasks show only their time, nothing when they are all-day (like Google)
+        if (this.isAllDay) "" else this.dateStart.formatTime(timeZoneId, is24Hour)
+    } else if (this.isAllDay) {
         resourceProvider.provideString(R.string.event_all_day)
     } else {
         if (fullDayCounter.second > 1) { // multi-day part-day
@@ -137,7 +174,7 @@ private fun UiEvent.toWidgetEvent(
     return WidgetEvent(
         id = this.id,
         calendarId = this.calendarId,
-        summary = this.summary?.replace("\n", " ")?.takeIfNotBlank()
+        summary = TaskTitle.display(this.summary)?.replace("\n", " ")?.takeIfNotBlank()
             ?: resourceProvider.provideString(R.string.default_event_summary),
         subheaderContent = subheaderContent,
         happensOn = happensOn,
@@ -147,7 +184,11 @@ private fun UiEvent.toWidgetEvent(
         fullDayCounter = fullDayCounterString,
         occurrenceNumber = this.occurrenceNumber,
         color = this.displayColor,
-        isCancelledOrDeclined = this.decryptionStatus == Event.DecryptionStatus.Success && (this.isCancelled() || participationStatus == ParticipationStatus.DECLINED),
+        // TAVU: done tasks are struck through like cancelled events
+        isCancelledOrDeclined = this.decryptionStatus == Event.DecryptionStatus.Success &&
+            (this.isCancelled() || participationStatus == ParticipationStatus.DECLINED || TaskTitle.isDone(this.summary)),
+        isTask = isTask,
+        isTaskDone = TaskTitle.isDone(this.summary),
         needsAction = !this.isCancelled() && participationStatus == ParticipationStatus.NEEDS_ACTION,
         failedToDecrypt = this.decryptionStatus is Event.DecryptionStatus.Failure
     )
