@@ -3,6 +3,13 @@
 Personal fork of ProtonMail/android-calendar. The `prod` flavor has the application ID suffix
 `.tavu`, so it installs next to the original Proton Calendar.
 
+## Changes against upstream
+
+`TAVU_CHANGES.md` lists every difference from upstream Proton Calendar (base commit, files,
+what and why). Update it in the same commit as every change. Mark our code changes in upstream
+files with `TAVU:` comments; keep our strings in `res/values*/strings_tavu.xml` and our
+resources prefixed with `tavu_`.
+
 ## Versioning
 
 - `Config.versionName` in `app/build.gradle.kts` is the upstream Proton version. Never change it
