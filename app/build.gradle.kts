@@ -74,8 +74,10 @@ android {
         versionCode = (findProperty("tavuBuildNumber") as String?)
             ?.let { Config.versionCode * 1000 + it.toInt() }
             ?: Config.versionCode
-        // versionName stays the upstream one: it goes into the API's app version header.
-        versionName = Config.versionName
+        // TAVU: own version = upstream version + own counter (2.34.2 -> 2.34.2.1, 2.34.2.2, ...).
+        // Proton's API only gets the upstream version (UPSTREAM_VERSION_NAME, see CalendarApiClient).
+        versionName = Config.tavuVersionName
+        buildConfigField("String", "UPSTREAM_VERSION_NAME", Config.versionName.toBuildConfigValue())
         testInstrumentationRunner = Config.testInstrumentationRunner
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
         resourceConfigurations.addAll(Config.resourceConfigurations)
@@ -141,6 +143,20 @@ android {
         }
     }
 
+    signingConfigs {
+        // TAVU: release keystore, passed in by CI (see .github/workflows/build.yml).
+        // Without these variables, release builds fall back to the debug keystore.
+        val keystoreFile = System.getenv("TAVU_KEYSTORE_FILE")
+        if (!keystoreFile.isNullOrEmpty()) {
+            create("tavuRelease") {
+                storeFile = file(keystoreFile)
+                storePassword = System.getenv("TAVU_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("TAVU_KEY_ALIAS")
+                keyPassword = System.getenv("TAVU_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isDebuggable = false
@@ -150,7 +166,7 @@ android {
                 getDefaultProguardFile("proguard-android.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("tavuRelease") ?: signingConfigs.getByName("debug")
 
             val sentryDsn = System.getenv("SENTRY_DSN_NEW")
             buildConfigField("String", "SENTRY_DSN_NEW", sentryDsn.toBuildConfigValue())
@@ -431,6 +447,10 @@ object Config {
     const val versionCode = 361
     const val testInstrumentationRunner = "me.proton.android.calendar.uitest.extension.HiltTestRunner"
     const val versionName = "2.34.2"
+    // TAVU: own counter on top of the upstream versionName. Raise it with every change to the
+    // app; reset it to 1 when versionName changes (merge of a new upstream release).
+    const val tavuVersion = 1
+    const val tavuVersionName = "$versionName.$tavuVersion"
     const val archivesBaseName = "ProtonCalendar-$versionName($versionCode)"
     val resourceConfigurations
         get() = listOf(

@@ -19,7 +19,8 @@ class CalendarApiClient @Inject constructor(
     private val defaultSharedPreferencesProvider: DefaultSharedPreferencesProvider
 ) : ApiClient {
 
-    override val appVersionHeader = "${API_APPLICATION_NAME}@${BuildConfig.VERSION_NAME}${if (BuildConfig.DEBUG) API_DEBUG_APPLICATION_SUFFIX else ""}"
+    // TAVU: Proton's API knows only upstream versions, so it gets the upstream one.
+    override val appVersionHeader = "${API_APPLICATION_NAME}@${BuildConfig.UPSTREAM_VERSION_NAME}${if (BuildConfig.DEBUG) API_DEBUG_APPLICATION_SUFFIX else ""}"
     override val enableDebugLogging = BuildConfig.DEBUG
 
     override suspend fun shouldUseDoh(): Boolean {
@@ -30,7 +31,7 @@ class CalendarApiClient @Inject constructor(
     }
 
     override val userAgent: String
-        get() = "${USER_AGENT_NAME}/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE}; ${Build.BRAND} ${Build.MODEL})"
+        get() = "${USER_AGENT_NAME}/${BuildConfig.UPSTREAM_VERSION_NAME} (Android ${Build.VERSION.RELEASE}; ${Build.BRAND} ${Build.MODEL})"
 
     /**
      * Tells client to force update (this client will no longer be accepted by the API).

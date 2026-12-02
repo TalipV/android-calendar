@@ -29,28 +29,50 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      # The app keeps the upstream versionName (it goes into the API's app version header).
+      # APP_VERSION = upstream version + own counter (Config.tavuVersion), e.g. 2.34.2.1.
       # The run number becomes part of the versionCode (see app/build.gradle.kts), so every
       # build installs as an update.
       - name: Build info
         run: |
           # build start, German time (CET/CEST)
           echo "BUILD_DATE=$(TZ=Europe/Berlin date "+%Y-%m-%d %H:%M %Z")" >> "$GITHUB_ENV"
-          version=$(sed -n 's/.*const val versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
-          if [ -z "$version" ]; then echo "::error::versionName not found in app/build.gradle.kts."; exit 1; fi
-          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+          upstream=$(sed -n 's/.*const val versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          tavu=$(sed -n 's/.*const val tavuVersion = \([0-9]*\).*/\1/p' app/build.gradle.kts)
+          if [ -z "$upstream" ] || [ -z "$tavu" ]; then
+            echo "::error::versionName or tavuVersion not found in app/build.gradle.kts."; exit 1
+          fi
+          echo "UPSTREAM_VERSION=$upstream" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$upstream.$tavu" >> "$GITHUB_ENV"
 
-      # TODO: release keystore. Until the signing secrets exist, prodRelease is signed with the
-      # runner's debug keystore, which is new on every run. So an APK from one build cannot
-      # update an APK from another build: uninstall first (this deletes the app's data).
+      # Signs with the release keystore from the repository secrets, so every build has the
+      # same signature and installed apps can be updated. Passwords reach Gradle through
+      # environment variables, never through the command line.
+      # Fork pull requests get no secrets: they fall back to the debug keystore, and their APK
+      # is only uploaded as a build artifact. A build of main without secrets fails, so a
+      # debug-signed APK is never published.
       - name: Build prodRelease APK
-        run: ./gradlew :app:assembleProdRelease -PtavuBuildNumber=${{ github.run_number }} --stacktrace
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          TAVU_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          TAVU_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          TAVU_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/signing.keystore"
+            export TAVU_KEYSTORE_FILE="$RUNNER_TEMP/signing.keystore"
+          elif [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "::error::Signing secrets missing (ANDROID_KEYSTORE_B64 & co.). Refusing to publish a debug-signed APK."
+            exit 1
+          else
+            echo "::warning::No signing secrets available; this APK is signed with the debug keystore."
+          fi
+          ./gradlew :app:assembleProdRelease -PtavuBuildNumber=${{ github.run_number }} --stacktrace
 
       - name: Collect APK
         run: |
           mkdir -p out
           cp app/build/outputs/apk/prod/release/*.apk \
-             "out/ProtonCalendar-TAVU-${APP_VERSION}-build${{ github.run_number }}.apk"
+             "out/ProtonCalendar-TAVU-${APP_VERSION}.apk"
           ls -lh out
 
       - name: Upload build artifact
@@ -77,11 +99,9 @@ jobs:
           name: TAVU ${{ env.APP_VERSION }} (build ${{ github.run_number }}, ${{ env.BUILD_DATE }})
           body: |
             Automatic build of `main` — commit ${{ github.sha }}
-            Based on Proton Calendar ${{ env.APP_VERSION }}, build ${{ github.run_number }}
+            Version: ${{ env.APP_VERSION }} (build ${{ github.run_number }}), based on Proton Calendar ${{ env.UPSTREAM_VERSION }}
             Package: me.proton.android.calendar.tavu (installs next to the original app)
             Date: ${{ env.BUILD_DATE }}
-
-            Not signed with a release key yet: before installing a newer build, uninstall the old one.
 
             Permanent link to this page (always shows the latest build):
             https://github.com/${{ github.repository }}/releases/tag/latest
