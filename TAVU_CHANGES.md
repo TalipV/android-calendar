@@ -116,7 +116,7 @@ version shown in the app (`MainActivity`).
 - `tavu_action_duplicate` ("Duplicate" / "Duplizieren"). Our strings live in these files, apart
   from Proton's translated `strings.xml`, so upstream merges do not conflict.
 
-## 6. Feature: schedule view instead of the agenda (Google Calendar "Schedule" style)
+## 6. Feature: schedule view instead of the agenda (Google Calendar "Schedule" style, since 2.34.2.3)
 
 In agenda mode, a continuous list of days covers the upstream agenda (mini calendar on top,
 one day below). The upstream agenda keeps running underneath (pager, mini calendar), so the
