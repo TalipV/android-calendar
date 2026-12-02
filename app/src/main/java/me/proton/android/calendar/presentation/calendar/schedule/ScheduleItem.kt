@@ -30,7 +30,7 @@ sealed class ScheduleItem {
         val events: List<UiEvent>,
         val isToday: Boolean,
         val nowLineIndex: Int?,
-        /** Today only: open tasks of earlier days ("N pending tasks"), oldest first. */
+        /** Today only: open tasks of earlier days ("N pending tasks"). */
         val pendingTasks: List<UiEvent> = emptyList()
     ) : ScheduleItem() {
         override val key get() = "d-$date"

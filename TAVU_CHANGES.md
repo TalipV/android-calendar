@@ -251,15 +251,30 @@ an own editor whose save failed)
   mode.
 - `res/navigation/graph_main.xml`: argument `tavuTask` and deep link `deepLinkTavuTask`
   (`event/createTask?...&tavuTask=true`); `common/Navigation.kt`: `toTaskCreate(date, time)`.
+- Switch "Event" / "Task" under the title for new entries (since 2.34.2.7, like Google):
+  `res/layout/fragment_event_form.xml` new `tavu_type_switch` (two chips,
+  `drawable/tavu_type_chip.xml`) between title and all-day row (the all-day row now hangs below
+  it); `EventViewModel.setTavuTaskMode()` moves the title marker along and re-posts the event;
+  `applyTavuTaskMode()` also shows end and location again in event mode.
+
+**"Pending tasks" screen** (since 2.34.2.7, like Google's)
+- New `tavu/tasks/PendingTasksFragment.kt` + `res/layout/tavu_fragment_pending_tasks.xml`:
+  open tasks of the last 90 days, one row per day, newest first, day label with the month
+  ("Dec 1"); check circle = done, tap = event form. Nav destination `nav_tavu_pending_tasks`,
+  deep link `tavu/pendingTasks`, `Navigation.Deeplink.toTavuPendingTasks()`.
+- Opened by the "N pending tasks" row of the schedule view (it no longer expands) and of the
+  widget: the widget sends the "show day" intent with `tavuPendingTasks=true`
+  (`TAVU_PENDING_TASKS_PARAM` in `CalendarWidget.kt`); `presentation/main/MainActivity.kt`
+  opens the screen after showing the day and pops it in `safeNavigateToDialogFragment`.
 
 **Schedule view** (`presentation/calendar/schedule/`)
-- `ScheduleItemsBuilder`: open tasks of earlier days are not shown on their day but as
-  `pendingTasks` of today. `ScheduleItem.Day.pendingTasks` (new).
+- `ScheduleItemsBuilder`: open tasks of earlier days stay on their day (like Google) and are also
+  counted as `pendingTasks` of today. `ScheduleItem.Day.pendingTasks` (new).
 - `ScheduleAdapter`: tasks as blue blocks (`tavu_task_background`, Google task blue) with a check
   circle (`tavu_ic_task_open` / `tavu_ic_task_done`); tap on the circle = done/open, tap on the
   block = event form (task mode); done tasks struck through and faded. Today: row "N pending tasks"
-  (`tavu_item_schedule_pending.xml`) after the all-day events; tap shows/hides the tasks (with
-  their date).
+  (`tavu_item_schedule_pending.xml`) after the all-day events; tap opens the "Pending tasks"
+  screen. `monthLabels` shows the month instead of the weekday (pending screen).
 - `ScheduleController`: the window reaches at least 90 days back (`PENDING_TASK_DAYS`), so older
   open tasks are not counted. New callbacks `onTaskClick`, `onTaskToggle`.
 - `res/layout/tavu_item_schedule_event.xml`: horizontal, with the check circle `task_check`.
@@ -276,8 +291,9 @@ an own editor whose save failed)
   (it takes today's date column); open tasks stay visible after their time; tasks show only
   their time (nothing when all-day); titles without marker; done tasks struck through.
 - `CalendarWidget.kt`: `WidgetEvent` has `isTask`, `isTaskDone`, `pendingTaskCount` (new);
-  `bindTavuTask()` colors tasks (task blue + check circle) and the pending row; tasks and the
-  pending row open the app on their day. The factory gets the application context (for colors
+  `bindTavuTask()` (called last in `getViewAt`, so its click intents win) colors tasks (task
+  blue + check circle) and the pending row; tasks open the app on their day, the pending row the
+  "Pending tasks" screen; the pending row's single text line gets top padding to be centered. The factory gets the application context (for colors
   and the plural text).
 - `res/layout/item_widget.xml`: new `iv_tavu_task_icon` in `rl_event_container`; header and
   subheader are placed after it.
@@ -290,6 +306,9 @@ an own editor whose save failed)
 Known limits: Proton's month/day/week views and search show tasks as normal events (done ones
 with "✓ "); recurring tasks cannot be ticked off; open tasks older than 90 days are not shown as
 pending.
+
+**Month header** (since 2.34.2.7): `TextStyle.FULL` instead of `FULL_STANDALONE` (some Android
+locales returned "12" instead of the month name).
 
 **Schedule typography** (since 2.34.2.6): `values/styles_tavu.xml` `Text.Tavu.Schedule*` (no
 letter spacing, no extra line spacing, medium title), chip radius 12dp, larger day number.

@@ -13,4 +13,7 @@
         <item quantity="one">%d pending task</item>
         <item quantity="other">%d pending tasks</item>
     </plurals>
+    <string name="tavu_pending_tasks_title">Pending tasks</string>
+    <string name="tavu_pending_tasks_range">From the last %d days</string>
+    <string name="tavu_pending_tasks_none">No pending tasks</string>
 </resources>

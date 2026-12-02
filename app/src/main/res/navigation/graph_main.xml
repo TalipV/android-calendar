@@ -50,6 +50,15 @@
             app:destination="@id/nav_search" />
     </fragment>
 
+    <!-- TAVU: open tasks of earlier days ("N pending tasks") -->
+    <dialog
+        android:id="@+id/nav_tavu_pending_tasks"
+        android:name="me.proton.android.calendar.tavu.tasks.PendingTasksFragment"
+        android:label="">
+        <deepLink
+            android:id="@+id/deepLinkTavuPendingTasks"
+            app:uri="proton-calendar://protonmail.com/tavu/pendingTasks" />
+    </dialog>
     <dialog
         android:id="@+id/nav_settings"
         android:name="me.proton.android.calendar.presentation.settings.fragment.SettingsFragment"

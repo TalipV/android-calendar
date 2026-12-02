@@ -13,4 +13,7 @@
         <item quantity="one">%d offene Aufgabe</item>
         <item quantity="other">%d offene Aufgaben</item>
     </plurals>
+    <string name="tavu_pending_tasks_title">Offene Aufgaben</string>
+    <string name="tavu_pending_tasks_range">Aus den letzten %d Tagen</string>
+    <string name="tavu_pending_tasks_none">Keine offenen Aufgaben</string>
 </resources>

@@ -41,9 +41,10 @@ class ScheduleController(
     private val calendarViewModel: CalendarViewModel,
     onEventClick: (UiEvent) -> Unit,
     onTaskClick: (UiEvent) -> Unit,
-    onTaskToggle: (UiEvent) -> Unit
+    onTaskToggle: (UiEvent) -> Unit,
+    onPendingTasksClick: () -> Unit
 ) {
-    private val adapter = ScheduleAdapter(onEventClick, onTaskClick, onTaskToggle)
+    private val adapter = ScheduleAdapter(onEventClick, onTaskClick, onTaskToggle, onPendingTasksClick)
     private val layoutManager = LinearLayoutManager(recyclerView.context)
 
     private val window = MutableStateFlow<EventsWindow?>(null)

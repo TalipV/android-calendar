@@ -752,7 +752,23 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
      * participants, location or conference; hide them after every visibility update.
      */
     private fun applyTavuTaskMode() {
-        if (!eventViewModel.tavuTaskMode || view == null) return
+        if (view == null) return
+        val taskMode = eventViewModel.tavuTaskMode
+
+        // event/task switch for new entries (like Google Calendar)
+        val isNew = navigationArguments.eventId == null && navigationArguments.duplicateEventId == null
+        binding.tavuTypeSwitch.visibleOrGone(isNew)
+        binding.tavuTypeEvent.isSelected = !taskMode
+        binding.tavuTypeTask.isSelected = taskMode
+        binding.tavuTypeEvent.setOnClickListener { switchTavuTaskMode(false) }
+        binding.tavuTypeTask.setOnClickListener { switchTavuTaskMode(true) }
+
+        if (!taskMode) {
+            // sections the upstream code never hides again
+            binding.eventFormEndLayout.visibleOrGone(true)
+            binding.eventFormLocationLayout.visibleOrGone(true)
+            return
+        }
         binding.eventFormEndLayout.visibleOrGone(false)
         binding.eventFormTimezoneLayout.visibleOrGone(false)
         binding.eventFormParticipantLayout.visibleOrGone(false)
@@ -760,6 +776,11 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
         binding.eventFormConferenceLayout.root.isVisible = false
         binding.eventFormConferenceLayoutAdd.root.isVisible = false
         binding.eventFormConferenceLayoutAddSeparator.visibleOrGone(false)
+    }
+
+    private fun switchTavuTaskMode(taskMode: Boolean) {
+        persistFormData()
+        eventViewModel.setTavuTaskMode(taskMode) // re-posts the event, the observer redraws the form
     }
 
     private fun observeProtonMeetState() {

@@ -29,13 +29,13 @@ object ScheduleItemsBuilder {
         now: ZonedDateTime,
         weekStart: DayOfWeek
     ): List<ScheduleItem> {
-        // Open tasks of earlier days are not shown on their day but as "pending" on today
+        // Open tasks of earlier days stay on their day and are also counted as "pending" on today (like Google)
         val zone = ZoneId.of(timeZoneId)
-        val (pendingTasks, otherEvents) = events.partition { event ->
+        val pendingTasks = events.filter { event ->
             TaskTitle.isTask(event.summary) && !TaskTitle.isDone(event.summary) &&
                 event.dateStart.withZoneSameInstant(zone).toLocalDate().isBefore(today)
         }
-        val eventsByDay = groupByDay(fromDate, toDate, otherEvents, timeZoneId)
+        val eventsByDay = groupByDay(fromDate, toDate, events, timeZoneId)
         val items = mutableListOf<ScheduleItem>()
 
         var day = fromDate

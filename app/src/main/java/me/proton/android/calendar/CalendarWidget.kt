@@ -223,7 +223,6 @@ internal class CalendarWidgetRemoteViewsFactory(
         rv.setTextColor(R.id.tv_event_header, textColor)
         rv.setTextColor(R.id.tv_event_header_day_indicator, textColor)
         rv.setTextColor(R.id.tv_event_subheader, textColor)
-        bindTavuTask(rv, event)
 
         // navigate to month on day container
         rv.setOnClickFillInIntent(
@@ -246,6 +245,8 @@ internal class CalendarWidgetRemoteViewsFactory(
                 }
             }
         )
+        // TAVU: after the upstream click intents, which it replaces for tasks and the pending row
+        bindTavuTask(rv, event)
         return rv
     }
 
@@ -253,6 +254,9 @@ internal class CalendarWidgetRemoteViewsFactory(
     private fun bindTavuTask(rv: RemoteViews, event: WidgetEvent) {
         val isPendingRow = event.pendingTaskCount > 0
         rv.setViewVisibility(R.id.iv_tavu_task_icon, if (event.isTask || isPendingRow) View.VISIBLE else View.GONE)
+        // the header style adds line spacing below the text; a single line (pending row) needs the same above
+        val lineSpacing = (4 * context.resources.displayMetrics.scaledDensity).toInt()
+        rv.setViewPadding(R.id.tv_event_header, 0, if (isPendingRow) lineSpacing else 0, 0, 0)
         if (!event.isTask && !isPendingRow) {
             rv.setViewVisibility(R.id.tv_event_subheader, View.VISIBLE)
             return
@@ -277,12 +281,14 @@ internal class CalendarWidgetRemoteViewsFactory(
         rv.setTextColor(R.id.tv_event_header_day_indicator, white)
         rv.setTextColor(R.id.tv_event_subheader, white)
         rv.setViewVisibility(R.id.tv_event_subheader, if (isPendingRow || event.subheaderContent.isEmpty()) View.GONE else View.VISIBLE)
-        // tasks and the pending row open the app on that day
+        // tasks open the app on their day; the pending row opens the "Pending tasks" screen
         rv.setOnClickFillInIntent(
             R.id.rl_event_container,
             Intent().apply {
                 action = MainViewModel.INTENT_ACTION_SHOW_DAY
-                data = Navigation.Deeplink.toMonth(event.happensOn)
+                data = Navigation.Deeplink.toMonth(event.happensOn).let { uri ->
+                    if (isPendingRow) uri.buildUpon().appendQueryParameter(TAVU_PENDING_TASKS_PARAM, "true").build() else uri
+                }
             }
         )
     }
@@ -316,3 +322,6 @@ data class WidgetEvent(
     val isTaskDone: Boolean = false,
     val pendingTaskCount: Int = 0,
 )
+
+// TAVU: query parameter of the "show day" intent that also opens the "Pending tasks" screen
+const val TAVU_PENDING_TASKS_PARAM = "tavuPendingTasks"

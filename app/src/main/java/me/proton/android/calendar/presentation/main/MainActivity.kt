@@ -591,6 +591,10 @@ class MainActivity : AppCompatActivity(), KoinComponent {
 
                     val dayToShow = showDayIntent.data?.getQueryParameter("date")?.let { LocalDate.parse(it) }
                     safeNavigateToMonth(dayToShow)
+                    // TAVU: the widget's "N pending tasks" row opens the "Pending tasks" screen
+                    if (showDayIntent.data?.getBooleanQueryParameter(me.proton.android.calendar.TAVU_PENDING_TASKS_PARAM, false) == true) {
+                        safeNavigateToDialogFragment(Navigation.Deeplink.toTavuPendingTasks())
+                    }
                 } else {
                     val openIcsIntent = mainViewModel.consumeIntent(INVITE_PROTON_INTENT_ACTION)
                     if (openIcsIntent != null && CalendarFeatureFlag.OpenInvitation.fallbackValue) {
@@ -802,7 +806,8 @@ class MainActivity : AppCompatActivity(), KoinComponent {
             R.id.nav_event_form,
             R.id.nav_event_form_attendees,
             R.id.nav_event_form_alarm,
-            R.id.nav_event_form_recurrence -> {
+            R.id.nav_event_form_recurrence,
+            R.id.nav_tavu_pending_tasks -> { // TAVU: pending tasks screen
                 safeFindNavController(R.id.nav_host_fragment_container_view).popBackStack(R.id.nav_calendar, false)
             }
         }

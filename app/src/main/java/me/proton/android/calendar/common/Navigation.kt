@@ -35,6 +35,8 @@ object Navigation {
             location: String,
             rRule: String
         ) = Uri.parse("proton-calendar://protonmail.com/event/create?prefill=true&userId=$userId&startMillis=$startMillis&endMillis=$endMillis&timeZoneId=$timeZoneId&allDay=$allDay&title=$title&description=$description&location=$location&rRule=$rRule")
+        // TAVU: screen of the open tasks of earlier days
+        fun toTavuPendingTasks() = Uri.parse("proton-calendar://protonmail.com/tavu/pendingTasks")
         // TAVU: event form in task mode for a new task
         fun toTaskCreate(initStartDate: LocalDate, initStartTime: LocalTime) =
             Uri.parse("proton-calendar://protonmail.com/event/createTask?initStartDate=$initStartDate&initStartTime=$initStartTime&tavuTask=true")

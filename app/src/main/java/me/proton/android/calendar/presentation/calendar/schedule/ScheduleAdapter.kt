@@ -35,14 +35,15 @@ import java.util.Locale
 class ScheduleAdapter(
     private val onEventClick: (UiEvent) -> Unit,
     private val onTaskClick: (UiEvent) -> Unit,
-    private val onTaskToggle: (UiEvent) -> Unit
+    private val onTaskToggle: (UiEvent) -> Unit,
+    private val onPendingTasksClick: () -> Unit = {}
 ) : ListAdapter<ScheduleItem, RecyclerView.ViewHolder>(DIFF) {
 
     var timeZoneId: String = "UTC"
     var is24Hour: Boolean = true
 
-    /** "N pending tasks" on today is expanded (shows the tasks). */
-    private var pendingExpanded = false
+    /** Day label shows the month ("Dec") instead of the weekday (pending tasks screen). */
+    var monthLabels: Boolean = false
 
     override fun getItemViewType(position: Int) = when (getItem(position)) {
         is ScheduleItem.MonthHeader -> TYPE_MONTH
@@ -70,7 +71,8 @@ class ScheduleAdapter(
     class MonthViewHolder(private val binding: TavuItemScheduleMonthBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(item: ScheduleItem.MonthHeader) {
             val locale = Locale.getDefault()
-            val monthName = item.month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)
+            // FULL, not FULL_STANDALONE: Android returns "12" for the stand-alone form in some locales
+            val monthName = item.month.month.getDisplayName(TextStyle.FULL, locale)
                 .replaceFirstChar { it.titlecase(locale) }
             binding.textMonth.text = "$monthName ${item.month.year}"
         }
@@ -90,9 +92,11 @@ class ScheduleAdapter(
             val context = binding.root.context
 
             // Day label: short weekday ("Wed") and day number; today: number in a light blue circle
-            binding.textWeekday.text = item.date.dayOfWeek
-                .getDisplayName(TextStyle.SHORT, Locale.getDefault())
-                .replaceFirstChar { it.titlecase(Locale.getDefault()) }
+            binding.textWeekday.text =
+                (if (monthLabels) item.date.month.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+                else item.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()))
+                    .removeSuffix(".")
+                    .replaceFirstChar { it.titlecase(Locale.getDefault()) }
             binding.textDayNumber.text = item.date.dayOfMonth.toString()
             if (item.isToday) {
                 binding.textWeekday.setTextColor(ContextCompat.getColor(context, R.color.tavu_today_weekday))
@@ -136,13 +140,7 @@ class ScheduleAdapter(
             val count = item.pendingTasks.size
             row.textPending.text = container.resources.getQuantityString(R.plurals.tavu_pending_tasks, count, count)
             row.textPending.setTextColor(ContextCompat.getColor(container.context, R.color.text_norm))
-            row.root.setOnClickListener {
-                pendingExpanded = !pendingExpanded
-                bindingAdapterPosition.takeIf { it != RecyclerView.NO_POSITION }?.let { notifyItemChanged(it) }
-            }
-            if (pendingExpanded) {
-                item.pendingTasks.forEach { task -> container.addView(eventView(inflater, container, task, item.date, overdue = true)) }
-            }
+            row.root.setOnClickListener { onPendingTasksClick() }
         }
 
         private fun eventView(inflater: LayoutInflater, parent: ViewGroup, event: UiEvent, date: LocalDate, overdue: Boolean = false): View {

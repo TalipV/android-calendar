@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TAVU: screen "Pending tasks" (open tasks of earlier days), like Google Calendar's -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background_norm">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/text_range"
+            style="@style/Text.Tavu.Schedule.Time"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="64dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="4dp"
+            tools:text="From the last 90 days" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/list_pending"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingBottom="24dp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/text_empty"
+        style="@style/Text.Default.Weak"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:text="@string/tavu_pending_tasks_none"
+        android:visibility="gone" />
+</FrameLayout>

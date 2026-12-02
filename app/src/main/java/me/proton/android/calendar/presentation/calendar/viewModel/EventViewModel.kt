@@ -1279,6 +1279,15 @@ class EventViewModel @Inject constructor(
     var tavuTaskMode: Boolean = false
         private set
 
+    /** TAVU: event/task switch of the form (new entries): moves the title marker along. */
+    fun setTavuTaskMode(enabled: Boolean) {
+        if (!this::event.isInitialized || tavuTaskMode == enabled) return
+        tavuTaskMode = enabled
+        val title = TaskTitle.display(event.summary)
+        event.iCalEvent.setSummary(if (enabled) TaskTitle.encode(title.orEmpty(), done = false) else title)
+        _event.postValue(event)
+    }
+
     private fun alignTaskEndToStart() {
         if (event.isAllDay()) {
             // the form keeps all-day end dates inclusive

@@ -476,7 +476,8 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
                     val error = taskService.setDone(task.id, task.calendarId, !TaskTitle.isDone(task.summary))
                     if (error != null) requireActivity().displaySnackBar(getString(R.string.tavu_task_save_error, error))
                 }
-            }
+            },
+            onPendingTasksClick = { findNavController().navigate(Navigation.Deeplink.toTavuPendingTasks()) }
         )
         calendarViewModel.selectedDateTime.observe(viewLifecycleOwner) { selectedDateTime ->
             tavuSchedule.onDateSelected(selectedDateTime.first)
