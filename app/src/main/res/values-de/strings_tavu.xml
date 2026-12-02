@@ -7,14 +7,8 @@
     <string name="tavu_view_schedule">Terminübersicht</string>
     <string name="tavu_task">Aufgabe</string>
     <string name="tavu_event">Termin</string>
-    <string name="tavu_save">Speichern</string>
-    <string name="tavu_add_title">Titel hinzufügen</string>
-    <string name="tavu_add_details">Details hinzufügen</string>
-    <string name="tavu_all_day">Ganztägig</string>
-    <string name="tavu_task_hint">Aufgabe: wird als Proton-Termin gespeichert und hier abgehakt</string>
     <string name="tavu_task_mark_done">Als erledigt markieren</string>
-    <string name="tavu_task_mark_open">Als nicht erledigt markieren</string>
-    <string name="tavu_task_save_error">Die Aufgabe konnte nicht gespeichert werden</string>
+    <string name="tavu_task_save_error">Die Aufgabe konnte nicht gespeichert werden: %s</string>
     <plurals name="tavu_pending_tasks">
         <item quantity="one">%d offene Aufgabe</item>
         <item quantity="other">%d offene Aufgaben</item>

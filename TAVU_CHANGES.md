@@ -235,20 +235,29 @@ and gets the calendar's default notifications (Proton's normal event notificatio
 
 **New package `tavu/tasks/`**
 - `TaskTitle.kt`: marker logic (`isTask`, `isDone`, `display`, `encode`).
-- `TaskService.kt`: load, create, update, mark done/open. Builds the event like the event form
-  does and saves through Proton's `HandleSaveUseCase` (no own server calls), then
-  `HandleAlarmsUseCase`.
-- `TaskEditorFragment.kt` + `res/layout/tavu_fragment_task_editor.xml`: editor like Google's
-  task editor: close, "Save", title, all-day switch, date and time, details; for existing tasks
-  also "Mark completed / uncompleted" and "Delete" (`CalendarViewModel.handleDeleteEvent`).
-  Not (yet) there: repetition, deadline, task lists, attachments.
+- `TaskService.kt`: marks a task done / open without the form (title only). Prepares the event
+  like the event form in edit mode and saves through Proton's `HandleSaveUseCase`, then
+  `HandleAlarmsUseCase`; returns an error text for the user. Recurring tasks are refused.
+
+**Creating and editing tasks: Proton's event form in task mode** (since 2.34.2.6; 2.34.2.5 had
+an own editor whose save failed)
+- `presentation/calendar/viewModel/EventViewModel.kt`: new `tavuTaskMode` (set in
+  `initialise` from the new parameter `tavuTask` or from the title marker); 
+  `persistRecurrenceFormData` stores the form title with marker (keeps the done state);
+  `onSaveClick` sets end = start first (`alignTaskEndToStart`).
+- `presentation/calendar/fragment/EventFormFragment.kt`: shows the title without marker /
+  "✓ "; passes `tavuTask`; `applyTavuTaskMode()` hides end, time zone, participants, location
+  and conference (after every visibility update); `updateConferenceSection` does nothing in task
+  mode.
+- `res/navigation/graph_main.xml`: argument `tavuTask` and deep link `deepLinkTavuTask`
+  (`event/createTask?...&tavuTask=true`); `common/Navigation.kt`: `toTaskCreate(date, time)`.
 
 **Schedule view** (`presentation/calendar/schedule/`)
 - `ScheduleItemsBuilder`: open tasks of earlier days are not shown on their day but as
   `pendingTasks` of today. `ScheduleItem.Day.pendingTasks` (new).
 - `ScheduleAdapter`: tasks as blue blocks (`tavu_task_background`, Google task blue) with a check
   circle (`tavu_ic_task_open` / `tavu_ic_task_done`); tap on the circle = done/open, tap on the
-  block = task editor; done tasks struck through and faded. Today: row "N pending tasks"
+  block = event form (task mode); done tasks struck through and faded. Today: row "N pending tasks"
   (`tavu_item_schedule_pending.xml`) after the all-day events; tap shows/hides the tasks (with
   their date).
 - `ScheduleController`: the window reaches at least 90 days back (`PENDING_TASK_DAYS`), so older
@@ -256,9 +265,9 @@ and gets the calendar's default notifications (Proton's normal event notificatio
 - `res/layout/tavu_item_schedule_event.xml`: horizontal, with the check circle `task_check`.
 
 **`presentation/calendar/fragment/MonthFragment.kt`**
-- Injects `TaskService`; schedule callbacks open the task editor / mark done.
+- Injects `TaskService`; schedule callbacks open the event form / mark done.
 - The "new event" button opens a menu "Event" / "Task" (event = upstream create code as before,
-  task = task editor for the selected day).
+  task = event form in task mode for the selected day: now on today, 09:00 on other days).
 
 **Widget**
 - `CalendarWidgetUpdateCoordinator.kt`: loads events from 90 days back
@@ -274,11 +283,20 @@ and gets the calendar's default notifications (Proton's normal event notificatio
   subheader are placed after it.
 
 **New resources**: `drawable/tavu_ic_task_open.xml`, `drawable/tavu_ic_task_done.xml`,
-`drawable/tavu_save_button.xml`, `layout/tavu_item_schedule_pending.xml`, colors
-`tavu_task_background`, `tavu_pending_background`, strings `tavu_task*`, `tavu_event`,
-`tavu_save`, `tavu_add_*`, `tavu_all_day`, plurals `tavu_pending_tasks`.
+`layout/tavu_item_schedule_pending.xml`, colors
+`tavu_task_background`, `tavu_pending_background`, strings `tavu_task`, `tavu_task_mark_done`,
+`tavu_task_save_error`, `tavu_event`, plurals `tavu_pending_tasks`.
 
 Known limits: Proton's month/day/week views and search show tasks as normal events (done ones
-with "✓ "); recurring tasks are not supported by the editor; open tasks older than 90 days are
-not shown as pending.
+with "✓ "); recurring tasks cannot be ticked off; open tasks older than 90 days are not shown as
+pending.
+
+**Schedule typography** (since 2.34.2.6): `values/styles_tavu.xml` `Text.Tavu.Schedule*` (no
+letter spacing, no extra line spacing, medium title), chip radius 12dp, larger day number.
+
+## 12. Log export always available (since 2.34.2.6)
+
+`presentation/settings/fragment/SettingsFragment.kt`: "Share logs" / "Save logs to disk" are
+always shown (upstream: only with the remote feature flag `isLogsExportEnabled`), to debug our
+changes on the phone.
 

@@ -118,7 +118,8 @@ class SettingsFragment : BaseDialogFragment<FragmentSettingsBinding>(), KoinComp
             setContent {
                 ProtonTheme {
                     val logsExportEnabled by produceState(initialValue = false) {
-                        value = featureFlagViewModel.isLogsExportEnabled()
+                        // TAVU: log export always available (upstream: remote feature flag), for debugging our changes
+                        value = true
                     }
                     Column {
                         AccountSettingsItem(

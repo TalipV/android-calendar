@@ -229,6 +229,11 @@
             android:id="@+id/deepLink4"
             android:autoVerify="true"
             app:uri="proton-calendar://protonmail.com/event/create?prefill={prefill}&amp;userId={userId}&amp;startMillis={startMillis}&amp;endMillis={endMillis}&amp;timeZoneId={timeZoneId}&amp;allDay={allDay}&amp;title={title}&amp;description={description}&amp;location={location}&amp;rRule={rRule}" />
+        <!-- TAVU: new task (event form in task mode) -->
+        <deepLink
+            android:id="@+id/deepLinkTavuTask"
+            android:autoVerify="true"
+            app:uri="proton-calendar://protonmail.com/event/createTask?initStartDate={initStartDate}&amp;initStartTime={initStartTime}&amp;tavuTask={tavuTask}" />
         <!-- TAVU: duplicate an existing event -->
         <deepLink
             android:id="@+id/deepLinkTavuDuplicate"
@@ -312,6 +317,10 @@
             android:name="duplicateOccurrenceNumber"
             app:argType="integer"
             android:defaultValue="0" />
+        <argument
+            android:name="tavuTask"
+            app:argType="boolean"
+            android:defaultValue="false" />
         <action
             android:id="@+id/action_nav_event_form_to_nav_event_form_attendees"
             app:destination="@id/nav_event_form_attendees" />

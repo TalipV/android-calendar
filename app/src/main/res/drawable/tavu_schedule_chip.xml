@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- TAVU: schedule view event background, tinted with the event color -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <corners android:radius="10dp" />
+    <corners android:radius="12dp" />
     <solid android:color="#FFFFFF" />
 </shape>

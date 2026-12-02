@@ -6,4 +6,35 @@
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">16dp</item>
     </style>
+
+    <!-- Schedule view text, close to Google Calendar: no letter spacing, no extra line spacing -->
+    <style name="Text.Tavu.Schedule" parent="">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@color/text_norm</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:lineSpacingExtra">0sp</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="Text.Tavu.Schedule.Title">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="Text.Tavu.Schedule.Time">
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Text.Tavu.Schedule.Weekday">
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="Text.Tavu.Schedule.DayNumber">
+        <item name="android:textSize">22sp</item>
+    </style>
+
+    <style name="Text.Tavu.Schedule.WeekHeader">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/text_weak</item>
+    </style>
 </resources>

@@ -19,19 +19,18 @@
 
         <TextView
             android:id="@+id/text_weekday"
-            style="@style/Text.Default"
+            style="@style/Text.Tavu.Schedule.Weekday"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="13sp"
+            android:layout_marginBottom="2dp"
             tools:text="Thu" />
 
         <TextView
             android:id="@+id/text_day_number"
-            style="@style/Text.Default"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            style="@style/Text.Tavu.Schedule.DayNumber"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:gravity="center"
-            android:textSize="22sp"
             tools:text="3" />
     </LinearLayout>
 

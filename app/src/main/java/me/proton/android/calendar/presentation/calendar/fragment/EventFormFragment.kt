@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.proton.android.calendar.R
+import me.proton.android.calendar.tavu.tasks.TaskTitle
 import me.proton.android.calendar.common.FormValidation
 import me.proton.android.calendar.common.FormValidation.ATTENDEE_MAX_CHIP_ALLOWED
 import me.proton.android.calendar.common.FragmentArguments.DEFAULT_NOTIFICATIONS_TYPE_ARG
@@ -409,7 +410,8 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
                         calendarId = navigationArguments.calendarId,
                         occurrenceNumber = if (navigationArguments.occurrenceNumber == 0) null else navigationArguments.occurrenceNumber,
                         initStartDate = navigationArguments.initStartDate,
-                        initStartTime = navigationArguments.initStartTime
+                        initStartTime = navigationArguments.initStartTime,
+                        tavuTask = navigationArguments.tavuTask
                     )
                 }
             }
@@ -517,7 +519,8 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
 
             // TODO Fix transition so title hint doesn't blink on screen
             binding.eventFormTitle.hint = resources.getString(R.string.event_hint_title)
-            event.summary?.let {
+            // TAVU: tasks show their title without marker / "✓ "
+            TaskTitle.display(event.summary)?.let {
                 if (it.isNotEmpty()) binding.eventFormTitle.setText(it)
             } ?: binding.eventFormTitle.clearText()
             event.location?.let { binding.eventFormLocation.setText(it) } ?: binding.eventFormLocation.clearText()
@@ -738,8 +741,25 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
                     binding.eventFormParticipantDisclaimer.text = ""
                     binding.eventFormParticipantPress.root.visibleOrGone(true)
                 }
+                applyTavuTaskMode()
             }
+            applyTavuTaskMode()
         })
+    }
+
+    /**
+     * TAVU: in task mode (see EventViewModel.tavuTaskMode) a task has no end, time zone,
+     * participants, location or conference; hide them after every visibility update.
+     */
+    private fun applyTavuTaskMode() {
+        if (!eventViewModel.tavuTaskMode || view == null) return
+        binding.eventFormEndLayout.visibleOrGone(false)
+        binding.eventFormTimezoneLayout.visibleOrGone(false)
+        binding.eventFormParticipantLayout.visibleOrGone(false)
+        binding.eventFormLocationLayout.visibleOrGone(false)
+        binding.eventFormConferenceLayout.root.isVisible = false
+        binding.eventFormConferenceLayoutAdd.root.isVisible = false
+        binding.eventFormConferenceLayoutAddSeparator.visibleOrGone(false)
     }
 
     private fun observeProtonMeetState() {
@@ -761,6 +781,10 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
     }
 
     private fun updateConferenceSection(event: Event) {
+        if (eventViewModel.tavuTaskMode) { // TAVU: tasks have no conference
+            applyTavuTaskMode()
+            return
+        }
         val enabledMeetIntegrations = featureFlagViewModel.enabledMeetIntegrations()
         val meetType = event.meetType
         val hasMeetConference =

@@ -85,6 +85,7 @@ import me.proton.android.calendar.domain.ResourceProvider
 import me.proton.android.calendar.domain.model.Calendar
 import me.proton.android.calendar.domain.model.Event
 import me.proton.android.calendar.domain.model.EventKey
+import me.proton.android.calendar.tavu.tasks.TaskTitle
 import me.proton.android.calendar.domain.model.key
 import me.proton.android.calendar.domain.model.MeetIntegrationType
 import me.proton.android.calendar.domain.model.Notification
@@ -392,7 +393,8 @@ class EventViewModel @Inject constructor(
         title: String? = null,
         description: String? = null,
         location: String? = null,
-        rRule: String? = null
+        rRule: String? = null,
+        tavuTask: Boolean = false
     ): InitResult {
 
         resetEventViewModelValues(editMode)
@@ -472,6 +474,9 @@ class EventViewModel @Inject constructor(
 
         hasEmailNotifications = event.hasEmailNotifications
         if (editMode && !isCreate) saveUserEditedAlarms()
+
+        // TAVU: task mode for new tasks and for events that are tasks (title marker)
+        tavuTaskMode = tavuTask || TaskTitle.isTask(event.summary)
 
         _event.postValue(event)
 
@@ -958,9 +963,12 @@ class EventViewModel @Inject constructor(
      * Saves form data in iCalendar, but doesn't emit new LiveData
      * because the changes are already there in user interface.
      */
-    fun persistRecurrenceFormData(summary: String?, location: String?, description: String?) {
+    fun persistRecurrenceFormData(formSummary: String?, location: String?, description: String?) {
 
         if (!this::event.isInitialized) return
+
+        // TAVU: the form shows a task's title without marker; store it with marker (keep done state)
+        val summary = if (tavuTaskMode) TaskTitle.encode(formSummary.orEmpty(), TaskTitle.isDone(event.summary)) else formSummary
 
         if (event.iCalEvent.summary?.value != summary ||
             event.iCalEvent.location?.value != location ||
@@ -1261,6 +1269,25 @@ class EventViewModel @Inject constructor(
         rruleManuallyEdited = true
         event.iCalEvent.setRecurrenceRule(recurrence)
         _event.postValue(event)
+    }
+
+    /**
+     * TAVU: true while the form edits a task (see tavu.tasks.TaskTitle): the form hides end,
+     * time zone, participants, location and conference; saving keeps the title marker and sets
+     * end = start.
+     */
+    var tavuTaskMode: Boolean = false
+        private set
+
+    private fun alignTaskEndToStart() {
+        if (event.isAllDay()) {
+            // the form keeps all-day end dates inclusive
+            event.iCalEvent.setEnd(event.getStart(eventTimeZoneId).toLocalDate())
+        } else {
+            val start = event.getStart(eventTimeZoneId)
+            event.iCalEvent.setEnd(start.toLocalDate(), start.toLocalTime(), eventTimeZoneId)
+            event.iCalendar.setEndTimeZone(eventTimeZoneId)
+        }
     }
 
     private fun markEventAsEdited() {
@@ -1625,6 +1652,9 @@ class EventViewModel @Inject constructor(
         occurrenceNumber: Int,
         timeFormatIs24Hour: Boolean
     ) {
+
+        // TAVU: a task has no duration, its end is its start
+        if (tavuTaskMode) alignTaskEndToStart()
 
         if (validateDateTime()) {
 

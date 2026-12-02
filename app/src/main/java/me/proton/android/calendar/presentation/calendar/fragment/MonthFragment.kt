@@ -102,7 +102,6 @@ import me.proton.android.calendar.presentation.calendar.customView.MonthLayoutGe
 import me.proton.android.calendar.presentation.calendar.fragment.ItemMiniCalendarFragment.Companion.calculateAdapterHeight
 import me.proton.android.calendar.presentation.calendar.pagerAdapter.AgendaPagerAdapter
 import me.proton.android.calendar.presentation.calendar.schedule.ScheduleController
-import me.proton.android.calendar.tavu.tasks.TaskEditorFragment
 import me.proton.android.calendar.tavu.tasks.TaskService
 import me.proton.android.calendar.tavu.tasks.TaskTitle
 import me.proton.android.calendar.presentation.calendar.pagerAdapter.MiniCalendarPagerAdapter
@@ -144,7 +143,7 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
     // TAVU: schedule view, shown instead of the agenda in agenda mode
     private lateinit var tavuSchedule: ScheduleController
 
-    // TAVU: tasks (stored as Proton events, see tavu.tasks.TaskTitle)
+    // TAVU: marks tasks done / open (tasks are Proton events, see tavu.tasks.TaskTitle)
     @Inject
     lateinit var taskService: TaskService
     private lateinit var monthPagerAdapter: MonthPagerAdapter
@@ -239,10 +238,14 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
                 setOnMenuItemClickListener { item ->
                     when (item.itemId) {
                         1 -> buttonCreate.performClick()
-                        else -> TaskEditorFragment.showNew(
-                            childFragmentManager,
-                            calendarViewModel.selectedDateTime.value?.first ?: LocalDate.now(timeZoneId)
-                        )
+                        else -> {
+                            // new task: Proton's event form in task mode, now (rounded) today, 09:00 on other days
+                            val date = calendarViewModel.selectedDateTime.value?.first ?: LocalDate.now(timeZoneId)
+                            val time = if (date == LocalDate.now(timeZoneId)) ICalUtilsImpl.generateEventStart(timeZoneId).toLocalTime()
+                            else LocalTime.of(9, 0)
+                            requireActivity().findNavController(R.id.nav_host_fragment_container_view)
+                                .navigate(Navigation.Deeplink.toTaskCreate(date, time))
+                        }
                     }
                     true
                 }
@@ -462,11 +465,16 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
                 }
             },
             // TAVU: tasks open the task editor; the check circle marks them done / open
-            onTaskClick = { task -> TaskEditorFragment.showExisting(childFragmentManager, task.id, task.calendarId) },
+            // TAVU: tasks open Proton's event form (task mode); the check circle marks them done / open
+            onTaskClick = { task ->
+                findNavController().navigate(
+                    Navigation.Deeplink.toEventEdit(task.id, task.calendarId, task.occurrenceNumber)
+                )
+            },
             onTaskToggle = { task ->
                 lifecycleScope.launch {
-                    val ok = taskService.setDone(task.id, task.calendarId, !TaskTitle.isDone(task.summary))
-                    if (!ok) requireActivity().displaySnackBar(getString(R.string.tavu_task_save_error))
+                    val error = taskService.setDone(task.id, task.calendarId, !TaskTitle.isDone(task.summary))
+                    if (error != null) requireActivity().displaySnackBar(getString(R.string.tavu_task_save_error, error))
                 }
             }
         )
