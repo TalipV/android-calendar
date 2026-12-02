@@ -465,10 +465,10 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
                 }
             },
             // TAVU: tasks open the task editor; the check circle marks them done / open
-            // TAVU: tasks open Proton's event form (task mode); the check circle marks them done / open
+            // TAVU: tasks open the event details (with "Mark completed"); the check circle marks them done / open
             onTaskClick = { task ->
                 findNavController().navigate(
-                    Navigation.Deeplink.toEventEdit(task.id, task.calendarId, task.occurrenceNumber)
+                    Navigation.Deeplink.toEventDetails(task.id, task.calendarId, task.occurrenceNumber)
                 )
             },
             onTaskToggle = { task ->

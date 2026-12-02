@@ -257,6 +257,14 @@ an own editor whose save failed)
   it); `EventViewModel.setTavuTaskMode()` moves the title marker along and re-posts the event;
   `applyTavuTaskMode()` also shows end and location again in event mode.
 
+**Task details** (since 2.34.2.8, like Google): tapping a task (schedule view, pending tasks
+screen, widget) opens Proton's event details: edit (pencil), delete / duplicate (menu).
+`presentation/calendar/fragment/EventDetailsFragment.kt` shows tasks with their title without
+marker (struck through when done), only the start as date (and time unless all-day), and a pill
+button "Mark completed" / "Mark uncompleted" bottom right (`tavu_task_done_button` in
+`res/layout/fragment_event_details.xml`, `drawable/tavu_pill_button.xml`; not for recurring
+tasks or calendars without edit rights); it calls `TaskService.setDone` and closes the details.
+
 **"Pending tasks" screen** (since 2.34.2.7, like Google's)
 - New `tavu/tasks/PendingTasksFragment.kt` + `res/layout/tavu_fragment_pending_tasks.xml`:
   open tasks of the last 90 days, one row per day, newest first, day label with the month
@@ -272,7 +280,7 @@ an own editor whose save failed)
   counted as `pendingTasks` of today. `ScheduleItem.Day.pendingTasks` (new).
 - `ScheduleAdapter`: tasks as blue blocks (`tavu_task_background`, Google task blue) with a check
   circle (`tavu_ic_task_open` / `tavu_ic_task_done`); tap on the circle = done/open, tap on the
-  block = event form (task mode); done tasks struck through and faded. Today: row "N pending tasks"
+  block = event details; done tasks struck through and faded. Today: row "N pending tasks"
   (`tavu_item_schedule_pending.xml`) after the all-day events; tap opens the "Pending tasks"
   screen. `monthLabels` shows the month instead of the weekday (pending screen).
 - `ScheduleController`: the window reaches at least 90 days back (`PENDING_TASK_DAYS`), so older
@@ -292,8 +300,8 @@ an own editor whose save failed)
   their time (nothing when all-day); titles without marker; done tasks struck through.
 - `CalendarWidget.kt`: `WidgetEvent` has `isTask`, `isTaskDone`, `pendingTaskCount` (new);
   `bindTavuTask()` (called last in `getViewAt`, so its click intents win) colors tasks (task
-  blue + check circle) and the pending row; tasks open the app on their day, the pending row the
-  "Pending tasks" screen; the pending row's single text line gets top padding to be centered. The factory gets the application context (for colors
+  blue + check circle) and the pending row; tasks keep the upstream click (event details), the
+  pending row opens the "Pending tasks" screen; the pending row's single text line gets top padding to be centered. The factory gets the application context (for colors
   and the plural text).
 - `res/layout/item_widget.xml`: new `iv_tavu_task_icon` in `rl_event_container`; header and
   subheader are placed after it.

@@ -40,6 +40,12 @@ import me.proton.android.calendar.R
 import me.proton.android.calendar.common.ATTENDEE_AUTO_EXPAND_LIMIT
 import me.proton.android.calendar.common.Navigation
 import me.proton.android.calendar.common.utils.TavuColors
+import me.proton.android.calendar.tavu.tasks.TaskService
+import me.proton.android.calendar.tavu.tasks.TaskTitle
+import me.proton.android.calendar.common.utils.DateTimeUtilsImpl.formatTime
+import java.util.Locale
+import java.time.format.DateTimeFormatter
+import android.graphics.Paint
 import me.proton.android.calendar.common.SharedPreferencesKeys
 import me.proton.android.calendar.common.utils.AndroidUtils
 import me.proton.android.calendar.common.utils.AndroidUtils.collapse
@@ -103,6 +109,10 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
 
     @Inject
     lateinit var logger: Logger
+
+    // TAVU: marks tasks done / open
+    @Inject
+    lateinit var taskService: TaskService
 
     @Inject
     lateinit var linkifyAndParseHTMLUseCase: LinkifyAndParseHTMLUseCase
@@ -271,6 +281,30 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
                 navigationArguments.occurrenceNumber
             )
         )
+    }
+
+    // TAVU: "Mark completed" / "Mark uncompleted" for tasks; closes the details when saved
+    private fun bindTavuTaskButton(event: Event) {
+        val button = binding.tavuTaskDoneButton
+        val canTick = TaskTitle.isTask(event.summary) && !event.isRecurring() &&
+                event.calendar.allowEditEvents && !event.calendar.isSubscribed
+        button.visibleOrGone(canTick)
+        if (!canTick) return
+        val done = TaskTitle.isDone(event.summary)
+        button.setText(if (done) R.string.tavu_task_mark_open else R.string.tavu_task_mark_done)
+        button.setOnSingleClickListener {
+            button.isEnabled = false
+            lifecycleScope.launch {
+                val calendarId = navigationArguments.calendarId ?: event.calendar.id
+                val error = taskService.setDone(navigationArguments.eventId, calendarId, !done)
+                if (error == null) {
+                    onBackPressedCustom()
+                } else {
+                    button.isEnabled = true
+                    view?.displaySnackBar(getString(R.string.tavu_task_save_error, error))
+                }
+            }
+        }
     }
 
     override fun getViewBinding(inflater: LayoutInflater, container: ViewGroup?) = FragmentEventDetailsBinding.inflate(inflater, container, false)
@@ -552,14 +586,25 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
                     textStatus.text = getString(R.string.event_status_canceled)
                 }
 
+                // TAVU: tasks show their title without marker, done ones struck through
                 textSummary.text =
-                    event.summary?.nullIfBlank() ?: resources.getString(R.string.default_event_summary)
+                    TaskTitle.display(event.summary)?.nullIfBlank() ?: resources.getString(R.string.default_event_summary)
+                textSummary.paintFlags =
+                    if (TaskTitle.isDone(event.summary)) textSummary.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+                    else textSummary.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
 
-                textDateTime.text = event.formatStartEndForActualEndDate(
+                val is24Hour = eventViewModel.userSettings.timeFormatIs24Hour(DateFormat.is24HourFormat(requireContext()))
+                textDateTime.text = if (TaskTitle.isTask(event.summary)) {
+                    // TAVU: a task has only a start (date, and time unless all-day)
+                    val start = event.getStart(eventViewModel.displayTimeZoneId)
+                    val date = start.format(DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.getDefault()))
+                    if (event.isAllDay()) date else "$date, ${start.toLocalTime().formatTime(is24Hour)}"
+                } else event.formatStartEndForActualEndDate(
                     eventViewModel.displayTimeZoneId,
                     resources,
-                    eventViewModel.userSettings.timeFormatIs24Hour(DateFormat.is24HourFormat(requireContext()))
+                    is24Hour
                 )
+                bindTavuTaskButton(event)
 
                 if (event.isRecurring()) {
                     textRecurrence.visibleOrGone(true)

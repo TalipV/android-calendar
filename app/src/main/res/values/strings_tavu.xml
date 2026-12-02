@@ -16,4 +16,5 @@
     <string name="tavu_pending_tasks_title">Pending tasks</string>
     <string name="tavu_pending_tasks_range">From the last %d days</string>
     <string name="tavu_pending_tasks_none">No pending tasks</string>
+    <string name="tavu_task_mark_open">Mark uncompleted</string>
 </resources>

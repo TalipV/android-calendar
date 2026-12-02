@@ -281,14 +281,14 @@ internal class CalendarWidgetRemoteViewsFactory(
         rv.setTextColor(R.id.tv_event_header_day_indicator, white)
         rv.setTextColor(R.id.tv_event_subheader, white)
         rv.setViewVisibility(R.id.tv_event_subheader, if (isPendingRow || event.subheaderContent.isEmpty()) View.GONE else View.VISIBLE)
-        // tasks open the app on their day; the pending row opens the "Pending tasks" screen
+        // tasks keep the upstream intent (event details); the pending row opens the "Pending tasks" screen
+        if (!isPendingRow) return
         rv.setOnClickFillInIntent(
             R.id.rl_event_container,
             Intent().apply {
                 action = MainViewModel.INTENT_ACTION_SHOW_DAY
-                data = Navigation.Deeplink.toMonth(event.happensOn).let { uri ->
-                    if (isPendingRow) uri.buildUpon().appendQueryParameter(TAVU_PENDING_TASKS_PARAM, "true").build() else uri
-                }
+                data = Navigation.Deeplink.toMonth(event.happensOn).buildUpon()
+                    .appendQueryParameter(TAVU_PENDING_TASKS_PARAM, "true").build()
             }
         )
     }

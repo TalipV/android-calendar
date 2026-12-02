@@ -74,7 +74,7 @@ class PendingTasksFragment : BaseDialogFragment<TavuFragmentPendingTasksBinding>
         adapter = ScheduleAdapter(
             onEventClick = {},
             onTaskClick = { task ->
-                findNavController().navigate(Navigation.Deeplink.toEventEdit(task.id, task.calendarId, task.occurrenceNumber))
+                findNavController().navigate(Navigation.Deeplink.toEventDetails(task.id, task.calendarId, task.occurrenceNumber))
             },
             onTaskToggle = { task ->
                 lifecycleScope.launch {

@@ -83,6 +83,26 @@
 
     </androidx.core.widget.NestedScrollView>
 
+    <!-- TAVU: "Mark completed" / "Mark uncompleted" for tasks (like Google Calendar) -->
+    <TextView
+        android:id="@+id/tavu_task_done_button"
+        style="@style/Text.Tavu.Schedule.Title"
+        android:layout_width="wrap_content"
+        android:layout_height="56dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="24dp"
+        android:background="@drawable/tavu_pill_button"
+        android:foreground="?android:selectableItemBackground"
+        android:gravity="center"
+        android:paddingStart="28dp"
+        android:paddingEnd="28dp"
+        android:text="@string/tavu_task_mark_done"
+        android:textColor="#062E6F"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        tools:visibility="visible" />
+
     <include
         android:id="@+id/section_answer"
         layout="@layout/item_change_answer"

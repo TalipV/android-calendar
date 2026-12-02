@@ -16,4 +16,5 @@
     <string name="tavu_pending_tasks_title">Offene Aufgaben</string>
     <string name="tavu_pending_tasks_range">Aus den letzten %d Tagen</string>
     <string name="tavu_pending_tasks_none">Keine offenen Aufgaben</string>
+    <string name="tavu_task_mark_open">Als nicht erledigt markieren</string>
 </resources>
