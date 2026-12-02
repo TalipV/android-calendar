@@ -155,6 +155,22 @@
         app:weekNumberBackgroundSize="24dp"
         app:weekNumberBackgroundCornerRadius="3dp" />
 
+    <!-- TAVU: schedule view (continuous list of days), shown instead of the agenda in agenda mode -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/tavuScheduleList"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:background="@color/background_norm"
+        android:clipToPadding="false"
+        android:elevation="8dp"
+        android:paddingBottom="24dp"
+        android:scrollbars="none"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
     <ProgressBar
         android:layout_width="48dp"
         android:id="@+id/calendar_progress"

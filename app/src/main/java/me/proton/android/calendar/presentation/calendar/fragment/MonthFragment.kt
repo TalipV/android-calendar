@@ -57,6 +57,7 @@ import me.proton.android.calendar.common.CalendarSettings.DAYS_IN_A_WEEK
 import me.proton.android.calendar.common.DAY_VIEW_DAYS_COUNT
 import me.proton.android.calendar.common.EventEditDeleteOption
 import me.proton.android.calendar.common.Navigation
+import me.proton.android.calendar.domain.model.Event
 import me.proton.android.calendar.common.THREE_DAYS_VIEW_DAYS_COUNT
 import me.proton.android.calendar.common.ViewMode
 import me.proton.android.calendar.common.WEEK_VIEW_DATE_FORMATTER_PATTERN
@@ -98,6 +99,7 @@ import me.proton.android.calendar.presentation.calendar.adapter.WeekViewAdapter
 import me.proton.android.calendar.presentation.calendar.customView.MonthLayoutGestureListener
 import me.proton.android.calendar.presentation.calendar.fragment.ItemMiniCalendarFragment.Companion.calculateAdapterHeight
 import me.proton.android.calendar.presentation.calendar.pagerAdapter.AgendaPagerAdapter
+import me.proton.android.calendar.presentation.calendar.schedule.ScheduleController
 import me.proton.android.calendar.presentation.calendar.pagerAdapter.MiniCalendarPagerAdapter
 import me.proton.android.calendar.presentation.calendar.pagerAdapter.MonthPagerAdapter
 import me.proton.android.calendar.presentation.calendar.viewModel.CalendarViewModel
@@ -134,6 +136,8 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
 
     private lateinit var miniCalendarPagerAdapter: MiniCalendarPagerAdapter
     private lateinit var agendaPagerAdapter: AgendaPagerAdapter
+    // TAVU: schedule view, shown instead of the agenda in agenda mode
+    private lateinit var tavuSchedule: ScheduleController
     private lateinit var monthPagerAdapter: MonthPagerAdapter
 
     private val navigationArguments: MonthFragmentArgs by navArgs()
@@ -412,6 +416,25 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
         }
 
         agendaPagerAdapter = AgendaPagerAdapter(requireActivity(), calendarViewModel.initialToday)
+
+        tavuSchedule = ScheduleController(
+            viewLifecycleOwner,
+            binding.tavuScheduleList,
+            calendarViewModel
+        ) { event ->
+            if (event.decryptionStatus == Event.DecryptionStatus.Success) {
+                findNavController().navigate(
+                    Navigation.Deeplink.toEventDetails(
+                        eventId = event.id,
+                        calendarId = event.calendarId,
+                        occurrenceNumber = event.occurrenceNumber
+                    )
+                )
+            }
+        }
+        calendarViewModel.selectedDateTime.observe(viewLifecycleOwner) { selectedDateTime ->
+            tavuSchedule.onDateSelected(selectedDateTime.first)
+        }
 
         calendarViewModel.viewMode.value?.let { viewMode ->
             when (viewMode) {
@@ -1133,6 +1156,7 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
 
         when (viewMode) {
             ViewMode.MONTH -> {
+                tavuSchedule.hide()
                 // Hide the agenda
                 binding.agendaPager.visibleOrGone(false)
                 binding.agendaPager.adapter = null
@@ -1183,8 +1207,12 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
 
                 // Update constraints so that the view is split between mini calendar and agenda view
                 updateMiniCalendarConstraints(viewMode)
+
+                // TAVU: the schedule view covers mini calendar and agenda
+                tavuSchedule.show(calendarViewModel.selectedDateTime.value?.first ?: calendarViewModel.initialToday)
             }
             else -> {
+                tavuSchedule.hide()
                 lifecycleScope.launch {
                     val weekStart = calendarViewModel.getWeekStart()
                     if (weekStart != null) {

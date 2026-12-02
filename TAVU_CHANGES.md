@@ -115,3 +115,43 @@ version shown in the app (`MainActivity`).
 **`res/values/strings_tavu.xml`, `res/values-de/strings_tavu.xml`** (new)
 - `tavu_action_duplicate` ("Duplicate" / "Duplizieren"). Our strings live in these files, apart
   from Proton's translated `strings.xml`, so upstream merges do not conflict.
+
+## 6. Feature: schedule view instead of the agenda (Google Calendar "Schedule" style)
+
+In agenda mode, a continuous list of days covers the upstream agenda (mini calendar on top,
+one day below). The upstream agenda keeps running underneath (pager, mini calendar), so the
+selected date and the toolbar title still work through upstream code.
+
+**`res/layout/fragment_month.xml`**
+- New `RecyclerView` `tavuScheduleList` over the whole fragment (elevation 8dp, gone by
+  default).
+
+**`presentation/calendar/fragment/MonthFragment.kt`**
+- New field `tavuSchedule: ScheduleController`, created in `onViewCreated`; an event click
+  opens the event details (only decrypted events).
+- New observer on `calendarViewModel.selectedDateTime` → `tavuSchedule.onDateSelected(...)`
+  (e.g. the "today" button scrolls the list to today).
+- `initAgendaPager(...)`: `ViewMode.AGENDA` calls `tavuSchedule.show(selectedDate)` at the end;
+  `ViewMode.MONTH` and the day/3-day/week branch call `tavuSchedule.hide()` first.
+- New import `domain.model.Event`, `schedule.ScheduleController`.
+
+**New package `presentation/calendar/schedule/`**
+- `ScheduleItem.kt`: row types (month header, week header, event row, empty today, now line).
+- `ScheduleItemsBuilder.kt`: builds the rows for a date range. Month header at every month
+  start, week header ("7–13 Dec") at every week start (week start from the calendar settings),
+  events per day (multi-day events on each day, same day check as the upstream agenda, sorted
+  with `sortUiEventsForAgendaView`). Days without events are left out, except today ("No
+  events"). Today gets a line at the current time before the first part-day event that starts
+  later.
+- `ScheduleAdapter.kt`: day label (short weekday + day number, today in the accent color) on
+  the first row of a day; events as blocks in the event color with title and time
+  (`17:30–20:00`), day counter for multi-day events (`(2/3)`), nothing for all-day events;
+  cancelled events struck through and faded.
+- `ScheduleController.kt`: loads `getUiEventsLookupFlow` for a window of 60 days before to 120
+  days after the selected date and widens it by the same amounts near the list ends (keeps the
+  scroll position). Skeleton results do not replace real events. When scrolling stops in
+  another month, it selects the first visible day (toolbar title follows).
+
+**New resources**: `layout/tavu_item_schedule_month.xml`, `layout/tavu_item_schedule_week.xml`,
+`layout/tavu_item_schedule_row.xml`, `drawable/tavu_schedule_chip.xml`,
+`drawable/tavu_schedule_circle.xml`.
