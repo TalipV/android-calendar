@@ -254,9 +254,11 @@ internal class CalendarWidgetRemoteViewsFactory(
     private fun bindTavuTask(rv: RemoteViews, event: WidgetEvent) {
         val isPendingRow = event.pendingTaskCount > 0
         rv.setViewVisibility(R.id.iv_tavu_task_icon, if (event.isTask || isPendingRow) View.VISIBLE else View.GONE)
-        // the header style adds line spacing below the text; a single line (pending row) needs the same above
+        // the header style adds line spacing below the text; a single line (pending row, all-day
+        // events without subheader) needs the same above to look centered
         val lineSpacing = (4 * context.resources.displayMetrics.scaledDensity).toInt()
-        rv.setViewPadding(R.id.tv_event_header, 0, if (isPendingRow) lineSpacing else 0, 0, 0)
+        val singleLine = isPendingRow || event.subheaderContent.isEmpty()
+        rv.setViewPadding(R.id.tv_event_header, 0, if (singleLine) lineSpacing else 0, 0, 0)
         if (!event.isTask && !isPendingRow) {
             // TAVU: no empty second line (all-day events have no time line)
             rv.setViewVisibility(R.id.tv_event_subheader, if (event.subheaderContent.isEmpty()) View.GONE else View.VISIBLE)
