@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TAVU: update check -->
+<resources>
+    <string name="tavu_update_title">Update verfügbar</string>
+    <string name="tavu_update_message">Installiert: %1$s\nNeu: %2$s</string>
+    <string name="tavu_update_open">Downloadseite öffnen</string>
+    <string name="tavu_update_mute">3 Stunden stumm</string>
+</resources>

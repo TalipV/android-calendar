@@ -392,3 +392,14 @@ stays as it is.
 - `TaskService.setDoneInBackground`: new `onError`, so the list can take back a tick.
 - `MonthFragment.kt` (button), `common/Navigation.kt` (`toTavuTasks`), `MainActivity.kt`
   (`safeNavigateToDialogFragment`), `res/navigation/graph_main.xml` (`nav_tavu_tasks`).
+
+## 15. Update check
+
+- Whenever the main screen comes to the front, the app reads the title of our GitHub release `latest`
+  in the background (at most every 5 minutes). If that version is newer than the installed one, a dialog
+  locks the app until it is muted for 3 hours or the app is updated; "Open download page" keeps it
+  open. Errors (e.g. offline) show nothing. Only the main screen is locked.
+- `app/src/main/java/.../tavu/update/TavuUpdateCheck.kt` (new, same file in all TAVU apps),
+  `res/values*/strings_tavu_update.xml` (new), provider in `AndroidManifest.xml`.
+- It needs a public repository and the release title "TAVU <version> (...)" that the CI writes. If
+  the repository becomes private, the check finds nothing without any message.

@@ -220,6 +220,12 @@
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
+
+        <!-- TAVU: looks for a newer version in our GitHub release -->
+        <provider
+            android:name="me.proton.android.calendar.tavu.update.TavuUpdateCheck"
+            android:authorities="${applicationId}.tavu.update"
+            android:exported="false" />
     </application>
 
 </manifest>
