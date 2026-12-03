@@ -20,6 +20,12 @@ sealed class ScheduleItem {
         override val key get() = "w-$date"
     }
 
+    /** Search results only. */
+    data class YearHeader(val year: Int) : ScheduleItem() {
+        override val key get() = "y-$year"
+        override val date: LocalDate get() = LocalDate.of(year, 1, 1)
+    }
+
     /**
      * A day with its events (sorted; tasks are events too, see `tavu.tasks.TaskTitle`). For
      * today, [nowLineIndex] is the position of the current-time line among the events (null on

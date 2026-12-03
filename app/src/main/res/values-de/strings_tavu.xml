@@ -29,4 +29,11 @@
     <string name="tavu_tasks_completed">Erledigt (%d)</string>
     <string name="tavu_tasks_none">Keine Aufgaben</string>
     <string name="tavu_tasks_incomplete">Einige Aufgaben konnten nicht geladen werden. Zum Wiederholen diese Seite erneut öffnen. (%s)</string>
+    <string name="tavu_search">Suchen</string>
+    <string name="tavu_search_back">Zurück</string>
+    <string name="tavu_search_clear">Löschen</string>
+    <string name="tavu_search_none">Keine Ergebnisse</string>
+    <string name="tavu_search_error">Die Suche ist fehlgeschlagen</string>
+    <string name="tavu_search_loading">Termine werden für die Suche geladen (%d%%). Bis dahin können Treffer fehlen.</string>
+    <string name="tavu_search_incomplete">Nicht alle Termine konnten geladen werden, es können Treffer fehlen. Zum Fortsetzen die Suche erneut öffnen.</string>
 </resources>

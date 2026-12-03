@@ -48,6 +48,7 @@ class ScheduleAdapter(
     override fun getItemViewType(position: Int) = when (getItem(position)) {
         is ScheduleItem.MonthHeader -> TYPE_MONTH
         is ScheduleItem.WeekHeader -> TYPE_WEEK
+        is ScheduleItem.YearHeader -> TYPE_YEAR
         is ScheduleItem.Day -> TYPE_DAY
     }
 
@@ -55,7 +56,7 @@ class ScheduleAdapter(
         val inflater = LayoutInflater.from(parent.context)
         return when (viewType) {
             TYPE_MONTH -> MonthViewHolder(TavuItemScheduleMonthBinding.inflate(inflater, parent, false))
-            TYPE_WEEK -> WeekViewHolder(TavuItemScheduleWeekBinding.inflate(inflater, parent, false))
+            TYPE_WEEK, TYPE_YEAR -> WeekViewHolder(TavuItemScheduleWeekBinding.inflate(inflater, parent, false))
             else -> DayViewHolder(TavuItemScheduleDayBinding.inflate(inflater, parent, false))
         }
     }
@@ -64,6 +65,7 @@ class ScheduleAdapter(
         when (val item = getItem(position)) {
             is ScheduleItem.MonthHeader -> (holder as MonthViewHolder).bind(item)
             is ScheduleItem.WeekHeader -> (holder as WeekViewHolder).bind(item)
+            is ScheduleItem.YearHeader -> (holder as WeekViewHolder).bind(item)
             is ScheduleItem.Day -> (holder as DayViewHolder).bind(item)
         }
     }
@@ -79,6 +81,10 @@ class ScheduleAdapter(
     }
 
     class WeekViewHolder(private val binding: TavuItemScheduleWeekBinding) : RecyclerView.ViewHolder(binding.root) {
+        fun bind(item: ScheduleItem.YearHeader) {
+            binding.textWeek.text = item.year.toString()
+        }
+
         fun bind(item: ScheduleItem.WeekHeader) {
             val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
             binding.textWeek.text =
@@ -230,6 +236,7 @@ class ScheduleAdapter(
         const val TYPE_MONTH = 0
         const val TYPE_WEEK = 1
         const val TYPE_DAY = 2
+        const val TYPE_YEAR = 3
 
         val DIFF = object : DiffUtil.ItemCallback<ScheduleItem>() {
             override fun areItemsTheSame(oldItem: ScheduleItem, newItem: ScheduleItem) = oldItem.key == newItem.key

@@ -423,7 +423,7 @@
     </fragment>
     <dialog
         android:id="@+id/nav_search"
-        android:name="me.proton.android.calendar.presentation.calendar.fragment.SearchFragment">
+        android:name="me.proton.android.calendar.tavu.search.EventSearchFragment">
         <action
             android:id="@+id/action_searchFragment_to_nav_event_details"
             app:destination="@id/nav_event_details" />

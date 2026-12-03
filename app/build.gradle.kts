@@ -449,7 +449,7 @@ object Config {
     const val versionName = "2.34.2"
     // TAVU: own counter on top of the upstream versionName. Raise it with every change to the
     // app; reset it to 1 when versionName changes (merge of a new upstream release).
-    const val tavuVersion = 16
+    const val tavuVersion = 17
     const val tavuVersionName = "$versionName.$tavuVersion"
     const val archivesBaseName = "ProtonCalendar-$versionName($versionCode)"
     val resourceConfigurations

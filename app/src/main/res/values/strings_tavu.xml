@@ -29,4 +29,11 @@
     <string name="tavu_tasks_completed">Completed (%d)</string>
     <string name="tavu_tasks_none">No tasks</string>
     <string name="tavu_tasks_incomplete">Some tasks could not be loaded. Open this page again to retry. (%s)</string>
+    <string name="tavu_search">Search</string>
+    <string name="tavu_search_back">Back</string>
+    <string name="tavu_search_clear">Clear</string>
+    <string name="tavu_search_none">No results</string>
+    <string name="tavu_search_error">The search failed</string>
+    <string name="tavu_search_loading">Events are being downloaded for the search (%d%%). Until then results can be missing.</string>
+    <string name="tavu_search_incomplete">Not all events could be downloaded, so results can be missing. Open the search again to continue.</string>
 </resources>

@@ -183,6 +183,7 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
     override fun onToolbarCreated(toolbar: Toolbar) {
         buttonSearch = layoutInflater.inflate(R.layout.toolbar_action_button, fragmentToolbarContent, false)
         with (buttonSearch) {
+            contentDescription = getString(R.string.tavu_search) // TAVU
             (findViewById<ImageButton>(R.id.imageButton)).setImageDrawable(ContextCompat.getDrawable(this.context, R.drawable.ic_proton_magnifier))
         }
         buttonCreate = layoutInflater.inflate(R.layout.toolbar_action_button, fragmentToolbarContent, false)
@@ -208,9 +209,7 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
             addView(buttonSearch, resources.getDimensionPixelSize(
                 R.dimen.action_clickable_size
             ), resources.getDimensionPixelSize(R.dimen.action_clickable_size))
-            buttonSearch.visibleOrGone(
-                featureFlagViewModel.isEventSearchEnabled()
-            )
+            // TAVU: search always available (upstream: feature flag)
 
             addView(
                 buttonToday, resources.getDimensionPixelSize(
@@ -757,11 +756,6 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
                 createImageButton.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.icon_disabled))
                 createImageButton.background = ContextCompat.getDrawable(requireContext(), R.drawable.ripple_action_button_disabled_oval)
             }
-        }
-
-        featureFlagViewModel.eventSearchFeatureFlag.observe(viewLifecycleOwner) { eventSearchFeatureFlag ->
-            eventSearchFeatureFlag ?: return@observe
-            buttonSearch.visibleOrGone(eventSearchFeatureFlag)
         }
 
         // view-scoped state flow so a brief background-foreground transition doesn't rebuild the pipeline and re-show the spinner

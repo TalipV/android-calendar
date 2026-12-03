@@ -403,3 +403,20 @@ stays as it is.
   `res/values*/strings_tavu_update.xml` (new), provider in `AndroidManifest.xml`.
 - It needs a public repository and the release title "TAVU <version> (...)" that the CI writes. If
   the repository becomes private, the check finds nothing without any message.
+
+## 16. Search (since 2.34.2.17)
+
+A magnifier button in the calendar's toolbar (left of "today") opens a search like Google Calendar's:
+results by year and day in the look of the schedule view, opened at today. Searches title,
+description, location, organizer and participants of the visible calendars; all words must match.
+
+- Upstream has a search that is switched off by a feature flag. We use its encrypted index
+  (`SearchDatabase`) and its download (`FetchCalendarsWorker`), but not its screen.
+- `tavu/search/EventSearch.kt`: opening the search starts the download of all events on its own
+  (no question first); searching works meanwhile. Afterwards it looks for new events at most every
+  3 hours and downloads everything again once a week, because the app does not notice all changes
+  made on other devices. Recurring events: 1 year back to 2 years ahead.
+- `tavu/search/EventSearchFragment.kt`, `layout/tavu_fragment_search.xml` (new), strings `tavu_search*`.
+- `res/navigation/graph_main.xml`: `nav_search` opens our screen; `MonthFragment.kt`: button without the
+  flag; `ScheduleItem.kt`, `ScheduleAdapter.kt`: year headers.
+- The flag still hides upstream's search setting and its "new" dialog.
