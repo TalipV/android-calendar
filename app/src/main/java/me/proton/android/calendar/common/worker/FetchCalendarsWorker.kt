@@ -24,19 +24,14 @@ import me.proton.android.calendar.R
 import me.proton.android.calendar.data.api.EventResponse
 import me.proton.android.calendar.data.api.valueOrNullAndLogErrors
 import me.proton.android.calendar.data.db.SearchDatabase
-import me.proton.android.calendar.data.entity.toEventEntity
-import me.proton.android.calendar.data.entity.toEventEntityMetadata
-import me.proton.android.calendar.domain.CalendarsRepository
 import me.proton.android.calendar.domain.Logger
 import me.proton.android.calendar.domain.ValueSet
 import me.proton.android.calendar.domain.ValueStore
 import me.proton.android.calendar.domain.ValueStoreProvider
 import me.proton.android.calendar.domain.api.CalendarsApi
-import me.proton.android.calendar.domain.usecase.FetchEventsUseCase
-import me.proton.android.calendar.domain.usecase.IndexEventForSearchUseCase
 import me.proton.android.calendar.domain.usecase.ShowNotificationUseCase
 import me.proton.android.calendar.domain.usecase.ShowNotificationUseCase.Companion.NOTIFICATION_ID_FETCH_CALENDARS_WORKER
-import me.proton.android.calendar.domain.usecase.UpdateEventOccurrencesUseCase
+import me.proton.android.calendar.tavu.search.SearchDownload
 import me.proton.core.accountmanager.domain.AccountManager
 import me.proton.core.domain.entity.UserId
 import java.time.Instant
@@ -52,12 +47,9 @@ class FetchCalendarsWorker @AssistedInject constructor(
     private val accountManager: AccountManager,
     private val calendarsApi: CalendarsApi,
     private val valueStoreProvider: ValueStoreProvider,
-    private val calendarsRepository: CalendarsRepository,
     private val searchDatabase: SearchDatabase,
-    private val fetchEventsUseCase: FetchEventsUseCase,
-    private val indexEventForSearchUseCase: IndexEventForSearchUseCase,
     private val workManager: WorkManager,
-    private val updateEventOccurrencesUseCase: UpdateEventOccurrencesUseCase
+    private val tavuSearchDownload: SearchDownload // TAVU
 ) : CoroutineWorker(context, workerParameters) {
 
     private lateinit var startInstant: Instant
@@ -87,7 +79,9 @@ class FetchCalendarsWorker @AssistedInject constructor(
         if (userId != null) {
             val userValueStore = valueStoreProvider.provideValueStore(userId.id)
 
-            val calendars = calendarsRepository.selectAllCalendars(userId.id)
+            // TAVU: visible calendars only; what is on the device already can be found at once
+            val calendars = tavuSearchDownload.calendars(userId)
+            tavuSearchDownload.indexStored(userId, calendars)
 
             // determine how many Events there are in each Calendar
             calendarMetadata = calendars.map { calendar ->
@@ -161,7 +155,7 @@ class FetchCalendarsWorker @AssistedInject constructor(
 
 
             val eventResponseBatches =
-                fetchEventsUseCase.fetchForExport(userId, calendarMetadata.calendarId, lastEventId, coroutineScope)
+                tavuSearchDownload.fetch(userId, calendarMetadata.calendarId, lastEventId, coroutineScope) // TAVU: whole pages
 
             coroutineScope.launch {
                 for (eventResponseBatch in eventResponseBatches) {
@@ -191,7 +185,7 @@ class FetchCalendarsWorker @AssistedInject constructor(
 
         val sumOfTotal = calendarMetadata.sumOf { it.total }
         val sumOfDownloaded = calendarProgress.values.sum()
-        val sumOfLeft = sumOfTotal - sumOfDownloaded
+        val sumOfLeft = (sumOfTotal - sumOfDownloaded).coerceAtLeast(0)
 
         val averageMillisPerEvent =
             if (sumOfDownloaded == 0) Double.MAX_VALUE else elapsedMillis / sumOfDownloaded.toDouble()
@@ -237,7 +231,7 @@ class FetchCalendarsWorker @AssistedInject constructor(
             applicationContext.resources.getString(R.string.search_downloading_time_remaining, timeRemaining)
         }
 
-        val progressPercentage = if (sumOfTotal == 0) 100 else (sumOfDownloaded / sumOfTotal.toFloat() * 100).roundToInt()
+        val progressPercentage = if (sumOfTotal == 0) 100 else (sumOfDownloaded / sumOfTotal.toFloat() * 100).roundToInt().coerceAtMost(100)
 
         // update notification
         setForegroundAsync(
@@ -268,13 +262,7 @@ class FetchCalendarsWorker @AssistedInject constructor(
         totalDownloadedCount: Long,
         events: List<EventResponse>
     ): Boolean {
-        val eventEntities = events.map { it.toEventEntity() }
-        calendarsRepository.persistEvents(*eventEntities.toTypedArray())
-        events.map { it.toEventEntityMetadata() }.forEach {
-            updateEventOccurrencesUseCase.execute(userId, it)
-        }
-
-        indexEventForSearchUseCase.execute(userId, eventEntities)
+        tavuSearchDownload.store(UserId(userId), calendarId, events) // TAVU
 
         // save helper data for this Calendar in case we need to resume work later
         lastEventId?.let {

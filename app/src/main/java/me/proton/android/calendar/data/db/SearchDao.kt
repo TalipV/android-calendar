@@ -34,7 +34,7 @@ abstract class SearchDao {
     @Query("DELETE FROM search_events WHERE user_id = :userId AND calendar_id = :calendarId AND event_id IN (:eventIds)")
     abstract suspend fun deleteSearchEventsForEvents(userId: String, calendarId: String, eventIds: List<String>): Int
 
-    @Query("SELECT EXISTS(SELECT * FROM search_events WHERE user_id = :userId AND event_id = :eventId AND calendar_id = :calendarId AND modify_time > :modifyTime)")
+    @Query("SELECT EXISTS(SELECT * FROM search_events WHERE user_id = :userId AND event_id = :eventId AND calendar_id = :calendarId AND modify_time >= :modifyTime)")
     abstract suspend fun hasEventWithHigherModifyTime(userId: String, calendarId: String, eventId: String, modifyTime: Long): Boolean
 
 }

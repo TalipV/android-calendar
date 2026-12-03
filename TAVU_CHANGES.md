@@ -420,3 +420,9 @@ description, location, organizer and participants of the visible calendars; all 
 - `res/navigation/graph_main.xml`: `nav_search` opens our screen; `MonthFragment.kt`: button without the
   flag; `ScheduleItem.kt`, `ScheduleAdapter.kt`: year headers.
 - The flag still hides upstream's search setting and its "new" dialog.
+- Faster download since 2.34.2.18, `tavu/search/SearchDownload.kt` (new), used by
+  `FetchCalendarsWorker.kt`: first indexes the events that are on the device already; then downloads
+  pages of 100 events (`getEventsForExport`, which upstream never calls) instead of one request per
+  event, falling back to the old way if the server does not offer pages; only visible calendars;
+  stores a page in one transaction and decrypts it in parallel. `SearchDao.kt`: an event indexed in
+  the same version is not decrypted again. `ValueStore.kt`: new keys for the progress.
