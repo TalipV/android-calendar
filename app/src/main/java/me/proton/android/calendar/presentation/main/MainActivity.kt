@@ -826,6 +826,7 @@ class MainActivity : AppCompatActivity(), KoinComponent {
             R.id.nav_event_form_attendees,
             R.id.nav_event_form_alarm,
             R.id.nav_event_form_recurrence,
+            R.id.nav_tavu_tasks, // TAVU: task list
             R.id.nav_tavu_pending_tasks -> { // TAVU: pending tasks screen
                 safeFindNavController(R.id.nav_host_fragment_container_view).popBackStack(R.id.nav_calendar, false)
             }

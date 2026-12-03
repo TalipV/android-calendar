@@ -50,10 +50,12 @@ class TaskService @Inject constructor(
     /**
      * Like [setDone], in [TavuBackground.scope]: the caller does not wait for the server; the
      * result ("Task completed" or the error) comes as a snackbar through [TavuBackground].
+     * [onError] lets the caller take back what it already shows.
      */
-    fun setDoneInBackground(eventId: String, calendarId: String, done: Boolean) {
+    fun setDoneInBackground(eventId: String, calendarId: String, done: Boolean, onError: () -> Unit = {}) {
         TavuBackground.scope.launch {
             val error = runCatching { setDone(eventId, calendarId, done) }.getOrElse { it.message ?: it.toString() }
+            if (error != null) onError()
             TavuBackground.post(
                 TavuBackground.Message(
                     if (error == null) resourceProvider.provideString(if (done) R.string.tavu_task_completed else R.string.tavu_task_reopened)

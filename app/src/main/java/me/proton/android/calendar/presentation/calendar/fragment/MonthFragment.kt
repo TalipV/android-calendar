@@ -162,6 +162,7 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
     private lateinit var buttonSearch: View
     private lateinit var buttonCreate: View
     private lateinit var buttonToday: View
+    private lateinit var tavuButtonTasks: View // TAVU: opens the task list
 
     private lateinit var miniCalendarPageChangeCallback: ViewPager2.OnPageChangeCallback
 
@@ -195,6 +196,13 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
             (findViewById<ImageButton>(R.id.imageButton)).setImageDrawable(ContextCompat.getDrawable(this.context, R.drawable.ic_calendar_today_indicator))
         }
 
+        // TAVU: like Google, a check button opens the task list
+        tavuButtonTasks = layoutInflater.inflate(R.layout.toolbar_action_button, fragmentToolbarContent, false)
+        with (tavuButtonTasks) {
+            contentDescription = getString(R.string.tavu_tasks)
+            (findViewById<ImageButton>(R.id.imageButton)).setImageDrawable(ContextCompat.getDrawable(this.context, R.drawable.tavu_ic_tasks))
+        }
+
         // TODO extract somewhere to remove boilerplate
         with(toolbar.findViewById<ViewGroup>(R.id.fragment_toolbar_content)) {
             addView(buttonSearch, resources.getDimensionPixelSize(
@@ -206,6 +214,13 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
 
             addView(
                 buttonToday, resources.getDimensionPixelSize(
+                    R.dimen.action_clickable_size
+                ), resources.getDimensionPixelSize(R.dimen.action_clickable_size)
+            )
+
+            // TAVU
+            addView(
+                tavuButtonTasks, resources.getDimensionPixelSize(
                     R.dimen.action_clickable_size
                 ), resources.getDimensionPixelSize(R.dimen.action_clickable_size)
             )
@@ -226,6 +241,11 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
     private fun setToolbarListeners(timeZoneId: ZoneId) {
         buttonSearch.setOnSingleClickListener {
             requireActivity().findNavController(R.id.nav_host_fragment_container_view).navigate(R.id.nav_search)
+        }
+
+        tavuButtonTasks.setOnSingleClickListener { // TAVU
+            requireActivity().findNavController(R.id.nav_host_fragment_container_view)
+                .navigate(Navigation.Deeplink.toTavuTasks())
         }
 
         // TAVU: the "+" moved from the toolbar to a button bottom right; it runs the same code

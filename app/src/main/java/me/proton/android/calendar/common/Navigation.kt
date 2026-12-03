@@ -45,6 +45,8 @@ object Navigation {
             )
             return Uri.parse("proton-calendar://protonmail.com/event/tavuRestore?" + params.joinToString("&"))
         }
+        // TAVU: screen of all tasks
+        fun toTavuTasks() = Uri.parse("proton-calendar://protonmail.com/tavu/tasks")
         // TAVU: screen of the open tasks of earlier days
         fun toTavuPendingTasks() = Uri.parse("proton-calendar://protonmail.com/tavu/pendingTasks")
         // TAVU: event form in task mode for a new task

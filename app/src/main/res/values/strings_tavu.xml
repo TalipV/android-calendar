@@ -24,4 +24,9 @@
     <string name="tavu_reopen">Reopen</string>
     <string name="tavu_task_completed">Task completed</string>
     <string name="tavu_task_reopened">Task marked as not completed</string>
+    <string name="tavu_tasks">Tasks</string>
+    <string name="tavu_task_new">New task</string>
+    <string name="tavu_tasks_completed">Completed (%d)</string>
+    <string name="tavu_tasks_none">No tasks</string>
+    <string name="tavu_tasks_incomplete">Some tasks could not be loaded. Open this page again to retry.</string>
 </resources>

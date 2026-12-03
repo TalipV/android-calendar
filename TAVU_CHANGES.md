@@ -368,3 +368,26 @@ Since 2.34.2.11:
   month changes) and ignores repeated emissions of the date it already handled, so returning
   from the details keeps the list where it was instead of jumping to an older selection (today).
 
+## 14. Task list (since 2.34.2.12)
+
+A check button in the calendar's toolbar (right of "today", like Google Calendar) opens the screen
+"Tasks": all open tasks by date (overdue dates in red) and, folded, the completed ones. Check circle
+= done / open, tap = details, "+" = new task. One list only; no stars. The "Pending tasks" screen
+stays as it is.
+
+- `tavu/tasks/TaskListFragment.kt`, `TaskListAdapter.kt`, `TaskListLoader.kt` (new);
+  `layout/tavu_fragment_task_list.xml`, `tavu_item_task.xml`, `tavu_item_tasks_completed.xml`,
+  `drawable/tavu_ic_tasks.xml`, `tavu_ic_clock.xml`, `tavu_ic_expand.xml` (new); strings
+  `tavu_tasks*`, `tavu_task_new`.
+- `TaskListLoader`: titles are encrypted, so it decrypts all stored events of the visible calendars
+  to find the tasks. The app stores only the periods the user looked at, so opening the screen also
+  downloads all events that are missing or outdated (`fetchMissing`: list of event IDs, as Proton's
+  search download uses it, then one request per missing event). The first time can take minutes
+  with many events; later only new ones are fetched. Subscribed, holiday and read-only calendars
+  are skipped in this download.
+- Recurring tasks: one row for the next occurrence; they cannot be ticked off (as before).
+- `data/db/EventOccurrencesDao.kt`: queries `tavuFlowAll`, `tavuSelectUpToDateEventIds` (no schema
+  change).
+- `TaskService.setDoneInBackground`: new `onError`, so the list can take back a tick.
+- `MonthFragment.kt` (button), `common/Navigation.kt` (`toTavuTasks`), `MainActivity.kt`
+  (`safeNavigateToDialogFragment`), `res/navigation/graph_main.xml` (`nav_tavu_tasks`).

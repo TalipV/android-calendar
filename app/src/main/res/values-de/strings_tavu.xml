@@ -24,4 +24,9 @@
     <string name="tavu_reopen">Erneut öffnen</string>
     <string name="tavu_task_completed">Aufgabe erledigt</string>
     <string name="tavu_task_reopened">Aufgabe wieder offen</string>
+    <string name="tavu_tasks">Aufgaben</string>
+    <string name="tavu_task_new">Neue Aufgabe</string>
+    <string name="tavu_tasks_completed">Erledigt (%d)</string>
+    <string name="tavu_tasks_none">Keine Aufgaben</string>
+    <string name="tavu_tasks_incomplete">Einige Aufgaben konnten nicht geladen werden. Zum Wiederholen diese Seite erneut öffnen.</string>
 </resources>
