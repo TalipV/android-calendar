@@ -381,7 +381,7 @@ stays as it is.
   `tavu_tasks*`, `tavu_task_new`.
 - `TaskListLoader`: titles are encrypted, so it decrypts all stored events of the visible calendars
   to find the tasks. The app stores only the periods the user looked at, so opening the screen also
-  downloads missing or outdated events, at most once a day per calendar (`fetchMissing`; since
+  downloads missing or outdated events, at most every 3 hours per calendar (`fetchMissing`; since
   2.34.2.13 only from 6 months ago to 5 years ahead, by event metadata in windows of 42 days;
   2.34.2.12 downloaded every event of all years). Subscribed, holiday and read-only calendars are
   skipped. Events outside of this range appear only if they are stored on the device already.

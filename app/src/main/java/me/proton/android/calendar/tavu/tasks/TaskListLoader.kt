@@ -259,7 +259,7 @@ class TaskListLoader @Inject constructor(
         const val METADATA_PAGE_SIZE = 64
         const val MONTHS_BACK = 6L
         const val YEARS_AHEAD = 5L
-        const val FETCH_INTERVAL_MS = 24 * 60 * 60 * 1000L
+        const val FETCH_INTERVAL_MS = 3 * 60 * 60 * 1000L
 
         // API types: 0 / 2 = timed / all-day events that begin in the window, 1 / 3 = that began before it
         val ALL_TYPES = listOf(0, 1, 2, 3)
