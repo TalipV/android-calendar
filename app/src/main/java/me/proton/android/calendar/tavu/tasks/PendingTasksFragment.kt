@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.appcompat.widget.Toolbar
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -51,7 +52,7 @@ class PendingTasksFragment : BaseDialogFragment<TavuFragmentPendingTasksBinding>
         TavuFragmentPendingTasksBinding.inflate(inflater, container, false)
 
     override fun onToolbarCreated(toolbar: Toolbar) {
-        toolbar.title = getString(R.string.tavu_pending_tasks_title)
+        toolbar.findViewById<TextView>(R.id.dialog_toolbar_title).text = getString(R.string.tavu_pending_tasks_title)
     }
 
     override fun onBackPressedCustom() {

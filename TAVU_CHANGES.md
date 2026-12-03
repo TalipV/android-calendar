@@ -383,8 +383,10 @@ stays as it is.
   to find the tasks. The app stores only the periods the user looked at, so opening the screen also
   downloads missing or outdated events, at most every 3 hours per calendar (`fetchMissing`; since
   2.34.2.13 only from 6 months ago to 5 years ahead, by event metadata in windows of 42 days;
-  2.34.2.12 downloaded every event of all years). Subscribed, holiday and read-only calendars are
-  skipped. Events outside of this range appear only if they are stored on the device already.
+  2.34.2.12 downloaded every event of all years). Since 2.34.2.15 only the default calendar and
+  calendars with known tasks, and only events that can be tasks (all-day or without duration); it
+  goes on where it stopped, skips single failing events, shows the reason of an error and has no
+  progress bar. Events outside of this range appear only if they are stored on the device already.
 - Recurring tasks: one row for the next occurrence; they cannot be ticked off (as before).
 - `data/db/EventOccurrencesDao.kt`: query `tavuFlowAll` (no schema change).
 - `TaskService.setDoneInBackground`: new `onError`, so the list can take back a tick.

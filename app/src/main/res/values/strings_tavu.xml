@@ -28,5 +28,5 @@
     <string name="tavu_task_new">New task</string>
     <string name="tavu_tasks_completed">Completed (%d)</string>
     <string name="tavu_tasks_none">No tasks</string>
-    <string name="tavu_tasks_incomplete">Some tasks could not be loaded. Open this page again to retry.</string>
+    <string name="tavu_tasks_incomplete">Some tasks could not be loaded. Open this page again to retry. (%s)</string>
 </resources>

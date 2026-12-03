@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
@@ -53,8 +54,8 @@ class TaskListFragment : BaseDialogFragment<TavuFragmentTaskListBinding>() {
 
     private var tasks: TaskListLoader.Tasks? = null
     private var completedExpanded = false
-    private var fetching = true
-    private var fetchFailed = false
+    private var fetchStarted = false
+    private var fetchError: String? = null
 
     /** Ticked rows show their new state at once, until the stored task has it too. */
     private val toggled = mutableMapOf<String, Boolean>()
@@ -63,7 +64,7 @@ class TaskListFragment : BaseDialogFragment<TavuFragmentTaskListBinding>() {
         TavuFragmentTaskListBinding.inflate(inflater, container, false)
 
     override fun onToolbarCreated(toolbar: Toolbar) {
-        toolbar.title = getString(R.string.tavu_tasks)
+        toolbar.findViewById<TextView>(R.id.dialog_toolbar_title).text = getString(R.string.tavu_tasks)
     }
 
     override fun onBackPressedCustom() {
@@ -97,6 +98,7 @@ class TaskListFragment : BaseDialogFragment<TavuFragmentTaskListBinding>() {
         binding.listTasks.layoutManager = LinearLayoutManager(requireContext())
         binding.listTasks.itemAnimator = null
         binding.listTasks.adapter = adapter
+        fetchStarted = false
         render()
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -117,21 +119,25 @@ class TaskListFragment : BaseDialogFragment<TavuFragmentTaskListBinding>() {
                     tasks = result
                     result.items.forEach { if (toggled[it.eventId] == it.done) toggled.remove(it.eventId) }
                     render()
+                    if (result.complete) fetchMissing(zoneId, result.items.map { it.calendarId }.toSet())
                 }
             }
         }
+    }
 
+    /** Once the stored tasks are known; runs quietly while the list is already usable. */
+    private fun fetchMissing(zoneId: ZoneId, taskCalendarIds: Set<String>) {
+        if (fetchStarted) return
+        fetchStarted = true
         viewLifecycleOwner.lifecycleScope.launch {
-            fetching = true
-            fetchFailed = try {
-                !taskListLoader.fetchMissing(calendarViewModel.getTimeZoneId() ?: ZoneId.systemDefault())
+            fetchError = try {
+                taskListLoader.fetchMissing(zoneId, taskCalendarIds)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 logger.e("TAVU task list: download failed", e)
-                true
+                e.toString()
             }
-            fetching = false
             render()
         }
     }
@@ -169,9 +175,11 @@ class TaskListFragment : BaseDialogFragment<TavuFragmentTaskListBinding>() {
         }
         adapter.submitList(rows)
 
-        val loading = fetching || tasks?.complete != true
+        // only while the stored tasks are read; the download afterwards adds tasks without a bar
+        val loading = tasks?.complete != true
         binding.progress.isVisible = loading
-        binding.textError.isVisible = fetchFailed
-        binding.textEmpty.isVisible = !loading && !fetchFailed && rows.isEmpty()
+        binding.textError.isVisible = fetchError != null
+        binding.textError.text = getString(R.string.tavu_tasks_incomplete, fetchError.orEmpty())
+        binding.textEmpty.isVisible = !loading && rows.isEmpty()
     }
 }

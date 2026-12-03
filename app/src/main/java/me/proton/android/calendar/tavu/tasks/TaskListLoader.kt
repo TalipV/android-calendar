@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import me.proton.android.calendar.common.FETCH_EVENTS_MAX_DAYS_WINDOW
-import me.proton.android.calendar.common.utils.isNotFound
 import me.proton.android.calendar.data.api.ApiResponse
 import me.proton.android.calendar.data.db.AppDatabase
 import me.proton.android.calendar.data.entity.EventEntityMetadata
@@ -170,46 +169,63 @@ class TaskListLoader @Inject constructor(
         )
 
     /**
-     * Downloads the events from [MONTHS_BACK] months ago to [YEARS_AHEAD] years ahead that are not
-     * stored yet or stored in an old version, so tasks of these dates (and from other devices) are
-     * found. Runs at most once per [FETCH_INTERVAL_MS]; what has been downloaded is kept.
+     * Downloads events from [MONTHS_BACK] months ago to [YEARS_AHEAD] years ahead that can be tasks
+     * and are not stored yet or stored in an old version. Only in the default calendar and in
+     * [taskCalendarIds] (the calendars that have tasks already); at most once per
+     * [FETCH_INTERVAL_MS]. After an error the next call goes on where it stopped.
      *
-     * @return false when something could not be downloaded.
+     * @return null on success, otherwise an error text.
      */
-    suspend fun fetchMissing(zoneId: ZoneId): Boolean = withContext(Dispatchers.IO) {
-        val userId = accountManager.getPrimaryUserId().firstOrNull() ?: return@withContext false
+    suspend fun fetchMissing(zoneId: ZoneId, taskCalendarIds: Set<String>): String? = withContext(Dispatchers.IO) {
+        val userId = accountManager.getPrimaryUserId().firstOrNull() ?: return@withContext "no user"
+        val defaultCalendarId = calendarsRepository.getDefaultCalendarIdWithFallback(userId.id, allowShared = false)
         val calendars = calendarsRepository.selectAllCalendars(userId.id).filterVisibleCalendars()
             .filter { it.allowEditEvents && !it.isSubscribed && !it.isHolidayCalendar }
+            .filter { it.id == defaultCalendarId || it.id in taskCalendarIds }
         val preferences = context.getSharedPreferences("tavu_task_list", Context.MODE_PRIVATE)
         val today = LocalDate.now(zoneId)
 
         calendars.forEach { calendar ->
-            val preferenceKey = "fetched_${userId.id}_${calendar.id}"
-            val age = System.currentTimeMillis() - preferences.getLong(preferenceKey, 0)
+            val fetchedKey = "fetched_${userId.id}_${calendar.id}"
+            val resumeKey = "resume_${userId.id}_${calendar.id}"
+            val age = System.currentTimeMillis() - preferences.getLong(fetchedKey, 0)
             if (age in 0 until FETCH_INTERVAL_MS) return@forEach
 
             val firstDay = today.minusMonths(MONTHS_BACK)
             val lastDay = today.plusYears(YEARS_AHEAD)
-            // the windows follow each other, so only the first one needs events that began before it
-            val requests = generateSequence(firstDay) { it.plusDays(FETCH_EVENTS_MAX_DAYS_WINDOW.toLong()) }
-                .takeWhile { !it.isAfter(lastDay) }
-                .flatMap { from -> (if (from == firstDay) ALL_TYPES else TYPES_INSIDE_WINDOW).map { from to it } }
-                .toList()
-
-            requests.chunked(PARALLEL_DOWNLOADS).forEach { chunk ->
+            var from = preferences.getString(resumeKey, null)?.let { LocalDate.parse(it) }
+                ?.takeIf { !it.isBefore(firstDay) } ?: firstDay
+            while (!from.isAfter(lastDay)) {
+                val windowStart = from
+                // tasks begin in the window they belong to, so the other types are not needed
                 val metadata = coroutineScope {
-                    chunk.map { (from, type) -> async { fetchMetadata(userId, calendar.id, from, zoneId, type) } }.awaitAll()
+                    TYPES_INSIDE_WINDOW.map { async { fetchMetadata(userId, calendar.id, windowStart, zoneId, it) } }.awaitAll()
                 }
-                metadata.filterNotNull().flatten().distinctBy { it.id }.chunked(PARALLEL_DOWNLOADS).forEach { events ->
-                    val results = coroutineScope { events.map { async { store(userId, it) } }.awaitAll() }
-                    if (results.any { !it }) return@withContext false
-                }
-                // offline or refused by the server: stop instead of failing for every window
-                if (metadata.any { it == null }) return@withContext false
+                if (metadata.any { it == null }) return@withContext lastError
+                metadata.filterNotNull().flatten()
+                    // how tasks are stored; recurring ones too
+                    .filter { it.fullDay == 1 || it.startTime == it.endTime }
+                    .distinctBy { it.id }
+                    .chunked(PARALLEL_DOWNLOADS).forEach { events ->
+                        coroutineScope { events.map { async { store(userId, it) } }.awaitAll() }
+                    }
+                from = from.plusDays(FETCH_EVENTS_MAX_DAYS_WINDOW.toLong())
+                preferences.edit().putString(resumeKey, from.toString()).apply()
             }
-            preferences.edit().putLong(preferenceKey, System.currentTimeMillis()).apply()
+            preferences.edit().remove(resumeKey).putLong(fetchedKey, System.currentTimeMillis()).apply()
         }
-        true
+        null
+    }
+
+    private var lastError: String? = null
+
+    private fun describe(response: ApiResponse<*>): String = when (response) {
+        is ApiResponse.Error -> "HTTP ${response.httpCode}, ${response.errorCode}: ${response.error}"
+        is ApiResponse.Exception -> response.exception.toString()
+        else -> "unknown"
+    }.also {
+        lastError = it
+        logger.e("TAVU task list: request failed: $it")
     }
 
     /** @return null when the request failed. */
@@ -233,25 +249,28 @@ class TaskListLoader @Inject constructor(
                 page++,
                 pageSize = METADATA_PAGE_SIZE
             )
-            if (response !is ApiResponse.Success) return null
+            if (response !is ApiResponse.Success) {
+                describe(response)
+                return null
+            }
             result += response.data.events
             if (response.data.more != 1) return result
         }
     }
 
-    private suspend fun store(userId: UserId, metadata: EventEntityMetadata): Boolean {
+    /** A single event that cannot be loaded is logged and skipped. */
+    private suspend fun store(userId: UserId, metadata: EventEntityMetadata) = try {
         val upToDate = database.eventsDao()
             .hasEventWithHigherOrEqualModifyTime(metadata.id, metadata.calendarId, metadata.modifyTime)
-        if (!upToDate) {
-            when (val response = getEventWithCommentsUseCase.execute(userId, metadata.calendarId, metadata.id)) {
-                is ApiResponse.Success -> calendarsRepository.persistEvents(response.data.event.toEventEntity())
-                // deleted in the meantime
-                is ApiResponse.Error -> return response.isNotFound()
-                is ApiResponse.Exception -> return false
-            }
-        }
-        updateEventOccurrencesUseCase.execute(userId.id, metadata)
-        return true
+        val response = if (upToDate) null else getEventWithCommentsUseCase.execute(userId, metadata.calendarId, metadata.id)
+        if (response is ApiResponse.Success) calendarsRepository.persistEvents(response.data.event.toEventEntity())
+        if (response == null || response is ApiResponse.Success) updateEventOccurrencesUseCase.execute(userId.id, metadata)
+        else describe(response)
+        Unit
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logger.e("TAVU task list: event could not be stored", e)
     }
 
     private companion object {
@@ -261,10 +280,9 @@ class TaskListLoader @Inject constructor(
         const val YEARS_AHEAD = 5L
         const val FETCH_INTERVAL_MS = 3 * 60 * 60 * 1000L
 
-        // API types: 0 / 2 = timed / all-day events that begin in the window, 1 / 3 = that began before it
-        val ALL_TYPES = listOf(0, 1, 2, 3)
+        // API types of timed / all-day events that begin in the window
         val TYPES_INSIDE_WINDOW = listOf(0, 2)
-        const val PARALLEL_DOWNLOADS = 5
+        const val PARALLEL_DOWNLOADS = 3
         const val RECURRING_DAYS_AHEAD = 400L
     }
 }
