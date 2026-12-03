@@ -381,13 +381,12 @@ stays as it is.
   `tavu_tasks*`, `tavu_task_new`.
 - `TaskListLoader`: titles are encrypted, so it decrypts all stored events of the visible calendars
   to find the tasks. The app stores only the periods the user looked at, so opening the screen also
-  downloads all events that are missing or outdated (`fetchMissing`: list of event IDs, as Proton's
-  search download uses it, then one request per missing event). The first time can take minutes
-  with many events; later only new ones are fetched. Subscribed, holiday and read-only calendars
-  are skipped in this download.
+  downloads missing or outdated events, at most once a day per calendar (`fetchMissing`; since
+  2.34.2.13 only from 6 months ago to 5 years ahead, by event metadata in windows of 42 days;
+  2.34.2.12 downloaded every event of all years). Subscribed, holiday and read-only calendars are
+  skipped. Events outside of this range appear only if they are stored on the device already.
 - Recurring tasks: one row for the next occurrence; they cannot be ticked off (as before).
-- `data/db/EventOccurrencesDao.kt`: queries `tavuFlowAll`, `tavuSelectUpToDateEventIds` (no schema
-  change).
+- `data/db/EventOccurrencesDao.kt`: query `tavuFlowAll` (no schema change).
 - `TaskService.setDoneInBackground`: new `onError`, so the list can take back a tick.
 - `MonthFragment.kt` (button), `common/Navigation.kt` (`toTavuTasks`), `MainActivity.kt`
   (`safeNavigateToDialogFragment`), `res/navigation/graph_main.xml` (`nav_tavu_tasks`).

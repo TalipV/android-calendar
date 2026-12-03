@@ -59,10 +59,6 @@ abstract class EventOccurrencesDao : BaseDao<EventOccurrenceEntity> {
     @Query("SELECT * FROM events_occurrences WHERE userId = :userId AND calendarId IN (:calendarIds)")
     abstract fun tavuFlowAll(userId: String, calendarIds: List<String>): Flow<List<EventOccurrenceEntity>>
 
-    // TAVU: events that are stored in their newest known version (the others are fetched for the task list)
-    @Query("SELECT DISTINCT o.eventId FROM events_occurrences o INNER JOIN events e ON e.id = o.eventId AND e.calendarId = o.calendarId WHERE o.userId = :userId AND o.calendarId = :calendarId AND e.modifyTime >= o.modifyTime")
-    abstract suspend fun tavuSelectUpToDateEventIds(userId: String, calendarId: String): List<String>
-
     data class EventUidRef(val eventId: String, val calendarId: String, val eventUid: String) {
         val key get() = EventKey(eventId, calendarId)
     }

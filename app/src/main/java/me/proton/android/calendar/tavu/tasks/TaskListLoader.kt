@@ -1,5 +1,7 @@
 package me.proton.android.calendar.tavu.tasks
 
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -16,13 +18,14 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import me.proton.android.calendar.common.FETCH_EVENTS_MAX_DAYS_WINDOW
 import me.proton.android.calendar.common.utils.isNotFound
 import me.proton.android.calendar.data.api.ApiResponse
 import me.proton.android.calendar.data.db.AppDatabase
+import me.proton.android.calendar.data.entity.EventEntityMetadata
 import me.proton.android.calendar.data.entity.EventOccurrenceEntity
 import me.proton.android.calendar.data.entity.key
 import me.proton.android.calendar.data.entity.toEventEntity
-import me.proton.android.calendar.data.entity.toEventEntityMetadata
 import me.proton.android.calendar.domain.CalendarsRepository
 import me.proton.android.calendar.domain.EventDecryptor
 import me.proton.android.calendar.domain.Logger
@@ -33,6 +36,7 @@ import me.proton.android.calendar.domain.model.filterVisibleCalendars
 import me.proton.android.calendar.domain.usecase.GetEventWithCommentsUseCase
 import me.proton.android.calendar.domain.usecase.UpdateEventOccurrencesUseCase
 import me.proton.core.accountmanager.domain.AccountManager
+import me.proton.core.domain.entity.UserId
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -53,15 +57,16 @@ data class TaskItem(
 )
 
 /**
- * TAVU: all tasks (see [TaskTitle]) of the visible calendars, regardless of their date.
+ * TAVU: all tasks (see [TaskTitle]) of the visible calendars that are stored on the device.
  *
  * Titles are encrypted, so every stored event has to be decrypted to find the tasks; events known
  * not to be tasks are remembered until the app is closed. The app stores only the events of the
- * periods the user looked at; [fetchMissing] downloads the others.
+ * periods the user looked at; [fetchMissing] downloads those of the last months and the next years.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @Singleton
 class TaskListLoader @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val accountManager: AccountManager,
     private val calendarsRepository: CalendarsRepository,
     private val calendarsApi: CalendarsApi,
@@ -165,47 +170,100 @@ class TaskListLoader @Inject constructor(
         )
 
     /**
-     * Downloads the events that are not stored yet or stored in an old version, so tasks of any
-     * date (and from other devices) are found. The first time that can be all events; what has been
-     * downloaded is kept, so an interrupted download goes on where it stopped.
+     * Downloads the events from [MONTHS_BACK] months ago to [YEARS_AHEAD] years ahead that are not
+     * stored yet or stored in an old version, so tasks of these dates (and from other devices) are
+     * found. Runs at most once per [FETCH_INTERVAL_MS]; what has been downloaded is kept.
      *
      * @return false when something could not be downloaded.
      */
-    suspend fun fetchMissing(): Boolean = withContext(Dispatchers.IO) {
+    suspend fun fetchMissing(zoneId: ZoneId): Boolean = withContext(Dispatchers.IO) {
         val userId = accountManager.getPrimaryUserId().firstOrNull() ?: return@withContext false
         val calendars = calendarsRepository.selectAllCalendars(userId.id).filterVisibleCalendars()
             .filter { it.allowEditEvents && !it.isSubscribed && !it.isHolidayCalendar }
+        val preferences = context.getSharedPreferences("tavu_task_list", Context.MODE_PRIVATE)
+        val today = LocalDate.now(zoneId)
 
         calendars.forEach { calendar ->
-            val stored = database.eventOccurrencesDao().tavuSelectUpToDateEventIds(userId.id, calendar.id).toSet()
-            var afterId: String? = null
-            while (true) {
-                val response = calendarsApi.getEventIdsForExport(userId, calendar.id, ID_PAGE_SIZE, afterId)
-                if (response !is ApiResponse.Success) return@withContext false
-                val ids = response.data.events
-                if (ids.isEmpty()) break
-                afterId = ids.last()
+            val preferenceKey = "fetched_${userId.id}_${calendar.id}"
+            val age = System.currentTimeMillis() - preferences.getLong(preferenceKey, 0)
+            if (age in 0 until FETCH_INTERVAL_MS) return@forEach
 
-                ids.filterNot { it in stored }.chunked(PARALLEL_DOWNLOADS).forEach { chunk ->
-                    val results = coroutineScope {
-                        chunk.map { async { getEventWithCommentsUseCase.execute(userId, calendar.id, it) } }.awaitAll()
-                    }
-                    val events = results.mapNotNull { (it as? ApiResponse.Success)?.data?.event }
-                    calendarsRepository.persistEvents(*events.map { it.toEventEntity() }.toTypedArray())
-                    events.forEach { updateEventOccurrencesUseCase.execute(userId.id, it.toEventEntityMetadata()) }
+            val firstDay = today.minusMonths(MONTHS_BACK)
+            val lastDay = today.plusYears(YEARS_AHEAD)
+            // the windows follow each other, so only the first one needs events that began before it
+            val requests = generateSequence(firstDay) { it.plusDays(FETCH_EVENTS_MAX_DAYS_WINDOW.toLong()) }
+                .takeWhile { !it.isAfter(lastDay) }
+                .flatMap { from -> (if (from == firstDay) ALL_TYPES else TYPES_INSIDE_WINDOW).map { from to it } }
+                .toList()
 
-                    // deleted in the meantime is fine; offline or refused: stop instead of failing for every event
-                    val failed = results.any { it !is ApiResponse.Success && !(it is ApiResponse.Error && it.isNotFound()) }
-                    if (failed) return@withContext false
+            requests.chunked(PARALLEL_DOWNLOADS).forEach { chunk ->
+                val metadata = coroutineScope {
+                    chunk.map { (from, type) -> async { fetchMetadata(userId, calendar.id, from, zoneId, type) } }.awaitAll()
                 }
+                metadata.filterNotNull().flatten().distinctBy { it.id }.chunked(PARALLEL_DOWNLOADS).forEach { events ->
+                    val results = coroutineScope { events.map { async { store(userId, it) } }.awaitAll() }
+                    if (results.any { !it }) return@withContext false
+                }
+                // offline or refused by the server: stop instead of failing for every window
+                if (metadata.any { it == null }) return@withContext false
             }
+            preferences.edit().putLong(preferenceKey, System.currentTimeMillis()).apply()
         }
         true
     }
 
+    /** @return null when the request failed. */
+    private suspend fun fetchMetadata(
+        userId: UserId,
+        calendarId: String,
+        from: LocalDate,
+        zoneId: ZoneId,
+        type: Int
+    ): List<EventEntityMetadata>? {
+        val result = mutableListOf<EventEntityMetadata>()
+        var page = 0
+        while (true) {
+            val response = calendarsApi.getEventsMetadata(
+                userId,
+                calendarId,
+                from.atStartOfDay(zoneId).toEpochSecond(),
+                from.plusDays(FETCH_EVENTS_MAX_DAYS_WINDOW.toLong()).atStartOfDay(zoneId).toEpochSecond(),
+                zoneId.id,
+                type,
+                page++,
+                pageSize = METADATA_PAGE_SIZE
+            )
+            if (response !is ApiResponse.Success) return null
+            result += response.data.events
+            if (response.data.more != 1) return result
+        }
+    }
+
+    private suspend fun store(userId: UserId, metadata: EventEntityMetadata): Boolean {
+        val upToDate = database.eventsDao()
+            .hasEventWithHigherOrEqualModifyTime(metadata.id, metadata.calendarId, metadata.modifyTime)
+        if (!upToDate) {
+            when (val response = getEventWithCommentsUseCase.execute(userId, metadata.calendarId, metadata.id)) {
+                is ApiResponse.Success -> calendarsRepository.persistEvents(response.data.event.toEventEntity())
+                // deleted in the meantime
+                is ApiResponse.Error -> return response.isNotFound()
+                is ApiResponse.Exception -> return false
+            }
+        }
+        updateEventOccurrencesUseCase.execute(userId.id, metadata)
+        return true
+    }
+
     private companion object {
         const val CHUNK_SIZE = 100
-        const val ID_PAGE_SIZE = 200
+        const val METADATA_PAGE_SIZE = 64
+        const val MONTHS_BACK = 6L
+        const val YEARS_AHEAD = 5L
+        const val FETCH_INTERVAL_MS = 24 * 60 * 60 * 1000L
+
+        // API types: 0 / 2 = timed / all-day events that begin in the window, 1 / 3 = that began before it
+        val ALL_TYPES = listOf(0, 1, 2, 3)
+        val TYPES_INSIDE_WINDOW = listOf(0, 2)
         const val PARALLEL_DOWNLOADS = 5
         const val RECURRING_DAYS_AHEAD = 400L
     }

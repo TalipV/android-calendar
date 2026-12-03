@@ -124,7 +124,7 @@ class TaskListFragment : BaseDialogFragment<TavuFragmentTaskListBinding>() {
         viewLifecycleOwner.lifecycleScope.launch {
             fetching = true
             fetchFailed = try {
-                !taskListLoader.fetchMissing()
+                !taskListLoader.fetchMissing(calendarViewModel.getTimeZoneId() ?: ZoneId.systemDefault())
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
