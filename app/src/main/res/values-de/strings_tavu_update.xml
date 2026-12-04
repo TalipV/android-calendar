@@ -4,5 +4,5 @@
     <string name="tavu_update_title">Update verfügbar</string>
     <string name="tavu_update_message">Installiert: %1$s\nNeu: %2$s</string>
     <string name="tavu_update_open">Downloadseite öffnen</string>
-    <string name="tavu_update_mute">3 Stunden stumm</string>
+    <string name="tavu_update_skip">Diese Version überspringen</string>
 </resources>

@@ -23,7 +23,7 @@ import kotlin.concurrent.thread
 
 /**
  * TAVU: whenever the main screen comes to the front, looks in the background for a newer version in
- * our GitHub release. If there is one, a dialog locks the app until it is muted or updated.
+ * our GitHub release. If there is one, a dialog locks the app until that version is skipped or installed.
  *
  * The same file is in all TAVU apps (only package, REPOSITORY and MAIN_ACTIVITY differ). It is a
  * content provider because Android starts those on its own, so upstream's code stays untouched.
@@ -107,9 +107,8 @@ class TavuUpdateCheck : ContentProvider(), Application.ActivityLifecycleCallback
         val preferences = preferences(activity)
         val released = preferences.getString(KEY_RELEASED_VERSION, null) ?: return
         val installed = activity.packageManager.getPackageInfo(activity.packageName, 0).versionName.orEmpty()
-        val mutedFor = preferences.getLong(KEY_MUTED_UNTIL, 0) - System.currentTimeMillis()
-        // a mute further away than possible means that the clock was changed
-        if (!isNewer(released, installed) || mutedFor in 1..MUTE_MS) {
+        // a skipped version stays quiet; the next newer release shows the dialog again
+        if (!isNewer(released, installed) || released == preferences.getString(KEY_SKIPPED_VERSION, null)) {
             closeDialog()
             return
         }
@@ -124,8 +123,8 @@ class TavuUpdateCheck : ContentProvider(), Application.ActivityLifecycleCallback
             .setTitle(R.string.tavu_update_title)
             .setMessage(activity.getString(R.string.tavu_update_message, installed, released))
             .setPositiveButton(R.string.tavu_update_open, null)
-            .setNegativeButton(R.string.tavu_update_mute) { _, _ ->
-                preferences.edit().putLong(KEY_MUTED_UNTIL, System.currentTimeMillis() + MUTE_MS).apply()
+            .setNegativeButton(R.string.tavu_update_skip) { _, _ ->
+                preferences.edit().putString(KEY_SKIPPED_VERSION, released).apply()
                 closeDialog()
             }
             .setCancelable(false)
@@ -187,8 +186,7 @@ class TavuUpdateCheck : ContentProvider(), Application.ActivityLifecycleCallback
         const val REPOSITORY = "TalipV/android-calendar"
         const val MAIN_ACTIVITY = "me.proton.android.calendar.presentation.main.MainActivity"
         const val KEY_RELEASED_VERSION = "released_version"
-        const val KEY_MUTED_UNTIL = "muted_until"
-        const val MUTE_MS = 3 * 60 * 60 * 1000L
+        const val KEY_SKIPPED_VERSION = "skipped_version"
         const val MIN_CHECK_INTERVAL_MS = 5 * 60 * 1000L
         const val TIMEOUT_MS = 15_000
     }
