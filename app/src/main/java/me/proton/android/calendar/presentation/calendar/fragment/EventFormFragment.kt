@@ -391,8 +391,7 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
         eventViewModel.tavuTemplateOriginalName?.takeIf { it != name }?.let { EventTemplateStore.delete(context, it) }
         EventTemplateStore.save(context, template)
         Toast.makeText(context, getString(R.string.tavu_template_saved, name), Toast.LENGTH_SHORT).show()
-        activity?.clearFocusAndHideKeyboard(view)
-        findNavController().navigateUp()
+        jumpToMonthView() // to the calendar, also when the editor came from the settings
     }
 
     /** TAVU: template names are unique. @return the error to show, null if the name is fine. */
@@ -411,8 +410,7 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
             .setMessage(getString(R.string.tavu_template_delete_confirm, name))
             .setPositiveButton(R.string.tavu_template_delete) { _, _ ->
                 EventTemplateStore.delete(context, name)
-                activity?.clearFocusAndHideKeyboard(view)
-                findNavController().navigateUp()
+                jumpToMonthView()
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()

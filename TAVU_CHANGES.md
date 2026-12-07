@@ -440,8 +440,10 @@ A template is an event without a date, with its own unique name; a "/" in the na
   Start and end time are optional: a "×" next to each (`tavu_template_clear_start` / `_end`)
   removes it and "—" is shown; a tap on the time sets it again (`tavuTemplateHasStart` /
   `tavuTemplateHasEnd`). New templates take no times. Toolbar: "Delete" (trash, asks first; only
-  for stored templates) and "Save". "Save" stores the template (renaming replaces the old one) and
-  goes back; back without saving asks to discard changes like the event form. Adding participants
+  for stored templates) and "Save". "Save" stores the template (renaming replaces the old one);
+  "Save" and "Delete" end in the calendar (`jumpToMonthView`), also when the editor came from the
+  settings (since 2.34.2.23). Back without saving asks to discard changes like the event form and
+  goes back where the editor came from. Adding participants
   does not ask for a video conference here.
 - **Times when used:** start = the template's start time, otherwise like a new event (now today,
   08:00 on other days). End = the template's end time (the next day if it is not after a start time
