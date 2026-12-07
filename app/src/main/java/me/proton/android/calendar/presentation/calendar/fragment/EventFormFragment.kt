@@ -168,14 +168,6 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
         lifecycleScope.launch {
             val userId = accountViewModel.getPrimaryUserId()
 
-            // TAVU: the view model is shared by all forms: set the template state of this one
-            val tavuTemplateEdit = navigationArguments.tavuTemplateEdit
-            val tavuTemplateDraft = navigationArguments.tavuTemplateDraft
-            val tavuEditedTemplate = tavuTemplateEdit?.let { EventTemplateStore.find(requireContext(), it) }
-                ?: tavuTemplateDraft?.let { EventTemplate.decode(it) }
-            eventViewModel.tavuTemplateMode = tavuEditedTemplate != null || navigationArguments.tavuAsTemplate
-            eventViewModel.tavuTemplateOriginalName = tavuTemplateEdit
-            eventViewModel.tavuTemplateHasTime = tavuEditedTemplate?.let { it.allDay || it.startTime != null } ?: true
             val viewModeInitStatus =
                 if (userId == null) EventViewModel.InitResult.Error.Default("user ID is null in EventDetailsFragment onViewCreated")
                 else eventViewModel.initialise(
@@ -495,6 +487,15 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
             val duplicateCalendarId: String? = navigationArguments.duplicateCalendarId
 
             val userId = accountViewModel.getPrimaryUserId()
+
+            // TAVU: the view model is shared by all forms: set the template state of this one
+            val tavuTemplateEdit = navigationArguments.tavuTemplateEdit
+            val tavuTemplateDraft = navigationArguments.tavuTemplateDraft
+            val tavuEditedTemplate = tavuTemplateEdit?.let { EventTemplateStore.find(requireContext(), it) }
+                ?: tavuTemplateDraft?.let { EventTemplate.decode(it) }
+            eventViewModel.tavuTemplateMode = tavuEditedTemplate != null || navigationArguments.tavuAsTemplate
+            eventViewModel.tavuTemplateOriginalName = tavuTemplateEdit
+            eventViewModel.tavuTemplateHasTime = tavuEditedTemplate?.let { it.allDay || it.startTime != null } ?: true
 
             if (prefill) {
                 val deeplinkUserId = navigationArguments.userId.takeIf { it.isNotBlank() }
