@@ -23,6 +23,7 @@ import org.koin.core.inject
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
+import me.proton.android.calendar.common.utils.TavuDuration
 
 interface WidgetRefresher {
     /**
@@ -223,6 +224,8 @@ internal class CalendarWidgetRemoteViewsFactory(
         rv.setTextColor(R.id.tv_event_header, textColor)
         rv.setTextColor(R.id.tv_event_header_day_indicator, textColor)
         rv.setTextColor(R.id.tv_event_subheader, textColor)
+        // TAVU: the length after the time range in a fainter color
+        rv.setTextViewText(R.id.tv_event_subheader, TavuDuration.fade(event.subheaderContent, textColor))
 
         // navigate to month on day container
         rv.setOnClickFillInIntent(

@@ -87,6 +87,7 @@ import me.proton.core.util.kotlin.nullIfBlank
 import org.koin.core.KoinComponent
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
+import me.proton.android.calendar.common.utils.TavuDuration
 
 
 @AndroidEntryPoint
@@ -611,11 +612,17 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
                     val start = event.getStart(eventViewModel.displayTimeZoneId)
                     val date = start.format(DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.getDefault()))
                     if (event.isAllDay()) date else "$date, ${start.toLocalTime().formatTime(is24Hour)}"
-                } else event.formatStartEndForActualEndDate(
-                    eventViewModel.displayTimeZoneId,
-                    resources,
-                    is24Hour
-                )
+                } else if (event.isAllDay()) {
+                    event.formatStartEndForActualEndDate(eventViewModel.displayTimeZoneId, resources, is24Hour)
+                } else {
+                    // TAVU: with the faded length after the times
+                    TavuDuration.append(
+                        event.formatStartEndForActualEndDate(eventViewModel.displayTimeZoneId, resources, is24Hour),
+                        event.getStart(eventViewModel.displayTimeZoneId),
+                        event.getEnd(eventViewModel.displayTimeZoneId),
+                        textDateTime.currentTextColor
+                    )
+                }
                 bindTavuTaskButton(event)
 
                 if (event.isRecurring()) {

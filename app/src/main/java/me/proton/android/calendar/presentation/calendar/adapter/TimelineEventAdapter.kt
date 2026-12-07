@@ -20,6 +20,7 @@ import me.proton.android.calendar.databinding.ItemTimelineHeaderBinding
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import me.proton.android.calendar.common.utils.TavuDuration
 
 class TimelineEventAdapter(
     private val clickListener: (TimelineEvent) -> Unit
@@ -98,7 +99,8 @@ class TimelineEventAdapter(
                 // set summary and time
                 tvEventHeader.text = event.summary
                 tvEventHeaderDayIndicator.text = if (event.fullDayCounter != null) " " + event.fullDayCounter else ""
-                tvEventSubheader.text = event.dateContent
+                // TAVU: the length after the time range in a fainter color
+                tvEventSubheader.text = TavuDuration.fade(event.dateContent, tvEventSubheader.currentTextColor)
                 tvEventSubheaderSideText.text = event.location
 
                 if (event.searchTerm.isNotBlank()) {

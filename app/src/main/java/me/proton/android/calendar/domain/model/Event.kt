@@ -54,6 +54,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
+import me.proton.android.calendar.common.utils.TavuDuration
 
 // TODO remove nullability from signature verification and decryption statuses
 data class Event private constructor(
@@ -773,7 +774,8 @@ data class Event private constructor(
                         timeZoneId,
                         is24Hour
                     )
-                }–${(getOccurrenceEnd(timeZoneId)).formatTime(timeZoneId, is24Hour)}"
+                }–${(getOccurrenceEnd(timeZoneId)).formatTime(timeZoneId, is24Hour)}" +
+                    TavuDuration.suffix(getOccurrenceStart(timeZoneId), getOccurrenceEnd(timeZoneId)) // TAVU: length
             }
         }
 

@@ -27,6 +27,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import me.proton.android.calendar.common.utils.TavuDuration
 
 /**
  * TAVU: adapter of the schedule view (see [ScheduleItemsBuilder]). Looks like Google Calendar's
@@ -168,7 +169,13 @@ class ScheduleAdapter(
             val subtitle = when {
                 !event.spansSingleDay() -> event.formatFullDayCounter(date)
                 event.isAllDay -> null
-                else -> "${event.dateStart.formatTime(timeZoneId, is24Hour)}–${event.dateEnd.formatTime(timeZoneId, is24Hour)}"
+                // TAVU: with the faded length, "15:00–16:30 (1:30)"
+                else -> TavuDuration.append(
+                    "${event.dateStart.formatTime(timeZoneId, is24Hour)}–${event.dateEnd.formatTime(timeZoneId, is24Hour)}",
+                    event.dateStart,
+                    event.dateEnd,
+                    textColor
+                )
             }
             chip.textSubtitle.text = subtitle
             chip.textSubtitle.visibility = if (subtitle.isNullOrEmpty()) View.GONE else View.VISIBLE

@@ -12,6 +12,7 @@ import me.proton.android.calendar.tavu.tasks.TaskTitle
 import me.proton.core.util.kotlin.takeIfNotBlank
 import java.time.LocalDate
 import java.time.ZoneId
+import me.proton.android.calendar.common.utils.TavuDuration
 
 // keeps the RemoteViews list within a single Binder transaction
 internal const val MAX_WIDGET_EVENTS = 100
@@ -163,7 +164,7 @@ private fun UiEvent.toWidgetEvent(
                     timeZoneId,
                     is24Hour
                 )
-            }–${dateEnd.formatTime(timeZoneId, is24Hour)}"
+            }–${dateEnd.formatTime(timeZoneId, is24Hour)}${TavuDuration.suffix(dateStart, dateEnd)}" // TAVU: length
         }
     }
 

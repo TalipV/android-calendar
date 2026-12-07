@@ -499,3 +499,16 @@ A template is an event without a date, with its own unique name; a "/" in the na
   arguments `tavuTemplateName`, `tavuTemplateEdit`, `tavuTemplateDraft`, `tavuAsTemplate`.
 - New resources: `drawable/tavu_ic_template.xml`, strings `tavu_template*`, `tavu_templates`,
   plurals `tavu_template_imported`, `tavu_template_end_days`.
+
+## 18. Length after the time range (since 2.34.2.25)
+
+Events with a time that last less than a day show their length after the time range, in a fainter
+color (60 % of the text color): "15:00–16:30 (1:30)".
+- New `common/utils/TavuDuration.kt`: `text`, `suffix` (" (1:30)"), `append` (range + faded
+  length), `fade` (fades every " (h:mm)" of a text that got its color later).
+- Schedule view `presentation/calendar/schedule/ScheduleAdapter.kt`, upstream agenda
+  `presentation/calendar/adapter/EventAdapter.kt`, event details
+  `presentation/calendar/fragment/EventDetailsFragment.kt` (not for all-day events and tasks):
+  `append`.
+- Widget: `WidgetSnapshot.kt` adds the `suffix`, `CalendarWidget.kt` fades it. Search results:
+  `domain/model/Event.kt` adds it, `presentation/calendar/adapter/TimelineEventAdapter.kt` fades it.

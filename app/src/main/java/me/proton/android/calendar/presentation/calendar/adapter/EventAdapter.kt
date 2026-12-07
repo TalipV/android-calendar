@@ -37,6 +37,7 @@ import me.proton.android.calendar.presentation.calendar.adapter.EventAdapter.Eve
 import me.proton.core.util.kotlin.nullIfBlank
 import java.time.LocalDate
 import java.time.ZoneId
+import me.proton.android.calendar.common.utils.TavuDuration
 
 class EventAdapter(
     private val clickListener: ((UiEvent) -> Unit)?
@@ -94,12 +95,16 @@ class EventAdapter(
                 }
                 imageViewIcon.background.setTint(Color.parseColor(event.displayColor))
 
-                textViewHeader.text =
+                textViewHeader.text = TavuDuration.append( // TAVU: with the faded length
                     "${(event.dateStart.withZoneSameInstant(
                         ZoneId.of(timeZoneId)
                     ))?.formatTime(timeZoneId, is24Hour)}–${(event.dateEnd.withZoneSameInstant(
                         ZoneId.of(timeZoneId)
-                    ))?.formatTime(timeZoneId, is24Hour)}"
+                    ))?.formatTime(timeZoneId, is24Hour)}",
+                    event.dateStart,
+                    event.dateEnd,
+                    textViewHeader.currentTextColor
+                )
 
                 textViewSubheader.text = if (event.isSkeleton) UiEvent.SkeletonTitle
                     else event.summary?.nullIfBlank() ?: context.resources.getString(R.string.default_event_summary)
