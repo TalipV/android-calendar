@@ -133,8 +133,9 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
 
     private lateinit var loadingAction: View
 
-    // TAVU: "Save as template" button in the toolbar
+    // TAVU: "Save as template" button in the toolbar; "Delete" of the template editor
     private var tavuTemplateButton: View? = null
+    private var tavuTemplateDeleteButton: View? = null
 
     // TAVU: template (encoded) to open in the template editor once this form closed after "Save"
     private var tavuTemplateAfterClose: String? = null
@@ -306,9 +307,21 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
         }
         tavuTemplateButton.setOnSingleClickListener { onTavuSaveAsTemplate() }
 
+        // TAVU: template editor: "Delete" (trash), left of "Save"
+        val tavuTemplateDeleteButton = layoutInflater.inflate(R.layout.toolbar_action_button, dialogToolbarContent, false)
+        this.tavuTemplateDeleteButton = tavuTemplateDeleteButton
+        with(tavuTemplateDeleteButton.findViewById<ImageButton>(R.id.imageButton)) {
+            setImageResource(R.drawable.ic_proton_trash)
+            contentDescription = getString(R.string.tavu_template_delete)
+            TooltipCompat.setTooltipText(tavuTemplateDeleteButton, contentDescription)
+        }
+        tavuTemplateDeleteButton.visibleOrGone(false)
+        tavuTemplateDeleteButton.setOnSingleClickListener { onTavuDeleteTemplate() }
+
         // TODO extract somewhere to remove boilerplate
         with(toolbar.findViewById<ViewGroup>(R.id.dialog_toolbar_content)) {
             addView(tavuTemplateButton) // TAVU
+            addView(tavuTemplateDeleteButton) // TAVU
             addView(
                 buttonSave, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT)
             )
@@ -333,7 +346,8 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
             return
         }
         persistFormData()
-        val draft = EventTemplate.encode(eventViewModel.tavuTemplateFromForm(name = "", keepTime = true))
+        // times are not taken by default; the editor sets them with a tap
+        val draft = EventTemplate.encode(eventViewModel.tavuTemplateFromForm(name = "", keepStart = false, keepEnd = false))
         if (!eventViewModel.hasEventBeenEdited()) {
             openTavuTemplateDraft(draft)
             return
@@ -369,7 +383,11 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
             binding.tavuTemplateName.requestFocus()
             return
         }
-        val template = eventViewModel.tavuTemplateFromForm(name, keepTime = eventViewModel.tavuTemplateHasTime)
+        val template = eventViewModel.tavuTemplateFromForm(
+            name,
+            keepStart = eventViewModel.tavuTemplateHasStart,
+            keepEnd = eventViewModel.tavuTemplateHasEnd
+        )
         eventViewModel.tavuTemplateOriginalName?.takeIf { it != name }?.let { EventTemplateStore.delete(context, it) }
         EventTemplateStore.save(context, template)
         Toast.makeText(context, getString(R.string.tavu_template_saved, name), Toast.LENGTH_SHORT).show()
@@ -385,20 +403,34 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
         else -> null
     }
 
-    /** TAVU: name field and start time choice of the template editor. */
+    /** TAVU: template editor: deletes the stored template (asks first). */
+    private fun onTavuDeleteTemplate() {
+        val name = eventViewModel.tavuTemplateOriginalName ?: return
+        val context = requireContext()
+        MaterialAlertDialogBuilder(context)
+            .setMessage(getString(R.string.tavu_template_delete_confirm, name))
+            .setPositiveButton(R.string.tavu_template_delete) { _, _ ->
+                EventTemplateStore.delete(context, name)
+                activity?.clearFocusAndHideKeyboard(view)
+                findNavController().navigateUp()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** TAVU: name field and the "×" of start and end time in the template editor. */
     private fun setUpTavuTemplateEditor(name: String) {
-        if (navigationArguments.tavuAsTemplate) {
-            // made from an existing event: keep its time unless it is all-day
-            eventViewModel.tavuTemplateHasTime = true
-        }
         binding.tavuTemplateName.setText(name)
         binding.tavuTemplateName.doAfterTextChanged { text ->
             binding.tavuTemplateName.error =
                 tavuTemplateNameError(EventTemplate.normaliseName(text?.toString().orEmpty()), whileTyping = true)
         }
-        binding.tavuTemplateFixedTime.isChecked = eventViewModel.tavuTemplateHasTime
-        binding.tavuTemplateFixedTime.setOnCheckedChangeListener { _, checked ->
-            eventViewModel.tavuTemplateHasTime = checked
+        binding.tavuTemplateClearStart.setOnClickListener {
+            eventViewModel.tavuTemplateHasStart = false
+            applyTavuTemplateMode()
+        }
+        binding.tavuTemplateClearEnd.setOnClickListener {
+            eventViewModel.tavuTemplateHasEnd = false
             applyTavuTemplateMode()
         }
         applyTavuTemplateMode()
@@ -408,29 +440,42 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
         }
     }
 
-    /** TAVU: the form as template editor: name on top, no dates, optional start time. */
+    /** TAVU: the form as template editor: name on top, no dates, start and end time can be empty ("—"). */
     private fun applyTavuTemplateMode() {
         val templateMode = eventViewModel.tavuTemplateMode
         binding.tavuTemplateName.visibleOrGone(templateMode)
         binding.tavuTemplateNameInfo.visibleOrGone(templateMode)
         tavuTemplateButton?.visibleOrGone(!templateMode)
-        if (!templateMode) {
-            binding.tavuTemplateFixedTime.visibleOrGone(false)
-            return
+        tavuTemplateDeleteButton?.visibleOrGone(templateMode && eventViewModel.tavuTemplateOriginalName != null)
+        val event = eventViewModel.eventLiveData.value
+        val timed = templateMode && event != null && !event.isAllDay()
+        binding.tavuTemplateClearStart.visibleOrGone(timed && eventViewModel.tavuTemplateHasStart)
+        binding.tavuTemplateClearEnd.visibleOrGone(timed && eventViewModel.tavuTemplateHasEnd)
+        // room for the "×" next to the times
+        val timeMargin = resources.getDimensionPixelSize(R.dimen.default_inner_padding_end) +
+            if (timed) (40 * resources.displayMetrics.density).toInt() else 0
+        listOf(binding.eventFormStartTime, binding.eventFormEndTime).forEach { time ->
+            (time.layoutParams as ViewGroup.MarginLayoutParams).let { params ->
+                if (params.marginEnd != timeMargin) {
+                    params.marginEnd = timeMargin
+                    time.layoutParams = params
+                }
+            }
         }
-        val event = eventViewModel.eventLiveData.value ?: return
-        val allDay = event.isAllDay()
-        binding.tavuTemplateFixedTime.visibleOrGone(!allDay)
+        if (!templateMode || event == null) return
         binding.eventFormStartDate.text = getString(R.string.tavu_template_start)
         binding.eventFormStartDatePress.isEnabled = false
         val zone = eventViewModel.eventTimeZoneId
         val days = ChronoUnit.DAYS.between(event.getStart(zone).toLocalDate(), event.getEnd(zone).toLocalDate())
         // all-day events end at the start of the next day
-        val laterDays = if (allDay) days - 1 else days
+        val laterDays = if (event.isAllDay()) days - 1 else days
         binding.eventFormEndDate.text =
             if (laterDays > 0) resources.getQuantityString(R.plurals.tavu_template_end_days, laterDays.toInt(), laterDays.toInt())
             else getString(R.string.tavu_template_end)
-        binding.eventFormStartTime.alpha = if (allDay || eventViewModel.tavuTemplateHasTime) 1f else 0.4f
+        if (timed) {
+            if (!eventViewModel.tavuTemplateHasStart) binding.eventFormStartTime.text = getString(R.string.tavu_template_no_time)
+            if (!eventViewModel.tavuTemplateHasEnd) binding.eventFormEndTime.text = getString(R.string.tavu_template_no_time)
+        }
     }
 
     override fun onDestroy() {
@@ -495,7 +540,9 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
                 ?: tavuTemplateDraft?.let { EventTemplate.decode(it) }
             eventViewModel.tavuTemplateMode = tavuEditedTemplate != null || navigationArguments.tavuAsTemplate
             eventViewModel.tavuTemplateOriginalName = tavuTemplateEdit
-            eventViewModel.tavuTemplateHasTime = tavuEditedTemplate?.let { it.allDay || it.startTime != null } ?: true
+            // new templates take no times; a tap on "—" sets one
+            eventViewModel.tavuTemplateHasStart = tavuEditedTemplate?.startTime != null
+            eventViewModel.tavuTemplateHasEnd = tavuEditedTemplate?.endTime != null
 
             if (prefill) {
                 val deeplinkUserId = navigationArguments.userId.takeIf { it.isNotBlank() }
@@ -1260,6 +1307,7 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
             val is24Hour = eventViewModel.userSettings.timeFormatIs24Hour(DateFormat.is24HourFormat(requireContext()))
             val time = eventViewModel.eventLiveData.value?.getStart(eventViewModel.eventTimeZoneId)?.toLocalTime()
             AndroidUtils.displayTimePicker(requireContext(), time, is24Hour) {
+                eventViewModel.tavuTemplateHasStart = true // TAVU: template editor: the time is set again
                 eventViewModel.handleStartTime(it)
             }
         }
@@ -1269,6 +1317,7 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
             val is24Hour = eventViewModel.userSettings.timeFormatIs24Hour(DateFormat.is24HourFormat(requireContext()))
             val time = eventViewModel.eventLiveData.value?.getEnd(eventViewModel.eventTimeZoneId)?.toLocalTime()
             AndroidUtils.displayTimePicker(requireContext(), time, is24Hour) {
+                eventViewModel.tavuTemplateHasEnd = true // TAVU: template editor: the time is set again
                 eventViewModel.handleEndTime(it)
             }
         }

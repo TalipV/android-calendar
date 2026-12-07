@@ -3,7 +3,6 @@ package me.proton.android.calendar.tavu.templates
 import android.content.Context
 import android.util.TypedValue
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -58,7 +57,7 @@ object EventTemplateDialogs {
             .show()
     }
 
-    /** All templates by name, to edit, rename or delete them, and export / import. */
+    /** All templates by name: a tap opens the template editor (rename and delete are there); export / import. */
     fun showManager(context: Context, actions: ManagerActions) {
         val templates = EventTemplateStore.all(context)
         val names = templates.map { it.name }.toTypedArray()
@@ -66,7 +65,7 @@ object EventTemplateDialogs {
             .setTitle(R.string.tavu_templates)
             .apply {
                 if (names.isEmpty()) setMessage(R.string.tavu_template_none)
-                else setItems(names) { _, index -> showTemplateActions(context, names[index], actions) }
+                else setItems(names) { _, index -> actions.onEdit(names[index]) }
             }
             .setNeutralButton(R.string.tavu_template_import) { _, _ -> actions.onImport() }
             .setNegativeButton(R.string.tavu_template_export) { _, _ -> actions.onExport() }
@@ -87,59 +86,6 @@ object EventTemplateDialogs {
         fun onEdit(name: String)
         fun onExport()
         fun onImport()
-    }
-
-    private fun showTemplateActions(context: Context, name: String, actions: ManagerActions) {
-        val reopen = { showManager(context, actions) }
-        val items = arrayOf(
-            context.getString(R.string.tavu_template_edit),
-            context.getString(R.string.tavu_template_rename),
-            context.getString(R.string.tavu_template_delete)
-        )
-        MaterialAlertDialogBuilder(context)
-            .setTitle(name)
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> actions.onEdit(name)
-                    1 -> showRename(context, name, reopen)
-                    else -> MaterialAlertDialogBuilder(context)
-                        .setMessage(context.getString(R.string.tavu_template_delete_confirm, name))
-                        .setPositiveButton(R.string.tavu_template_delete) { _, _ ->
-                            EventTemplateStore.delete(context, name)
-                            reopen()
-                        }
-                        .setNegativeButton(android.R.string.cancel) { _, _ -> reopen() }
-                        .show()
-                }
-            }
-            .setNegativeButton(android.R.string.cancel) { _, _ -> reopen() }
-            .show()
-    }
-
-    private fun showRename(context: Context, name: String, done: () -> Unit) {
-        val padding = context.dp(20)
-        val input = EditText(context).apply {
-            setText(name)
-            setSelection(text.length)
-        }
-        MaterialAlertDialogBuilder(context)
-            .setTitle(R.string.tavu_template_rename)
-            .setView(LinearLayout(context).apply {
-                setPadding(padding, context.dp(8), padding, 0)
-                addView(input, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-            })
-            .setPositiveButton(R.string.tavu_template_save_button) { _, _ ->
-                val newName = EventTemplate.normaliseName(input.text.toString())
-                when {
-                    newName.isEmpty() || newName == name -> Unit
-                    EventTemplateStore.find(context, newName) != null ->
-                        Toast.makeText(context, R.string.tavu_template_name_taken, Toast.LENGTH_LONG).show()
-                    else -> EventTemplateStore.rename(context, name, newName)
-                }
-                done()
-            }
-            .setNegativeButton(android.R.string.cancel) { _, _ -> done() }
-            .show()
     }
 
     private fun row(context: Context, text: String, depth: Int, bold: Boolean, onClick: () -> Unit) =

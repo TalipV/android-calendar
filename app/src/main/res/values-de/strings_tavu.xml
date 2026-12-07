@@ -42,13 +42,11 @@
     <string name="tavu_template_pick_title">Termin aus Vorlage</string>
     <string name="tavu_template_none">Noch keine Vorlagen. Lege eine an mit „Als Vorlage speichern“ im Termin-Editor oder im „…“-Menü eines Termins.</string>
     <string name="tavu_template_save">Als Vorlage speichern</string>
-    <string name="tavu_template_save_button">Speichern</string>
     <string name="tavu_template_name_hint">Name der Vorlage</string>
     <string name="tavu_template_name_folders">Ein \"/\" bildet Ordner, z. B. Arbeit/Meetings/Daily</string>
     <string name="tavu_template_name_missing">Die Vorlage braucht einen Namen</string>
     <string name="tavu_template_saved">Vorlage \"%1$s\" gespeichert</string>
     <string name="tavu_template_no_tasks">Vorlagen gibt es nur für Termine</string>
-    <string name="tavu_template_rename">Umbenennen</string>
     <string name="tavu_template_delete">Löschen</string>
     <string name="tavu_template_delete_confirm">Vorlage \"%1$s\" löschen?</string>
     <string name="tavu_template_export">Exportieren</string>
@@ -63,8 +61,6 @@
     <string name="tavu_template_name_taken">Es gibt schon eine Vorlage mit diesem Namen</string>
     <string name="tavu_template_start">Beginn</string>
     <string name="tavu_template_end">Ende</string>
-    <string name="tavu_template_fixed_time">Feste Startzeit (sonst wie bei neuem Termin)</string>
-    <string name="tavu_template_edit">Bearbeiten</string>
     <string name="tavu_template_from_event">Als Vorlage speichern</string>
     <string name="tavu_template_unsaved_title">Änderungen speichern?</string>
     <string name="tavu_template_unsaved_message">Der Termin hat ungespeicherte Änderungen. Die Vorlage übernimmt sie in jedem Fall. Sollen sie auch im Termin gespeichert oder verworfen werden?</string>
@@ -74,4 +70,6 @@
         <item quantity="one">Ende (+%d Tag)</item>
         <item quantity="other">Ende (+%d Tage)</item>
     </plurals>
+    <string name="tavu_template_clear_time">Uhrzeit entfernen</string>
+    <string name="tavu_template_no_time">—</string>
 </resources>

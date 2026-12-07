@@ -10,7 +10,7 @@ import org.json.JSONObject
  * templates into folders ("Work/Meetings/Daily").
  *
  * @param startTime "HH:mm", or null to start like a new event (time of the selected day)
- * @param durationMinutes length of an event with time
+ * @param endTime "HH:mm", or null to end after the calendar's default event length
  * @param allDayDays number of days of an all-day event
  * @param sourceStart ISO start of the event the template was made from, to move its recurrence
  *   rule (weekdays) to the new date
@@ -26,7 +26,7 @@ data class EventTemplate(
     val allDay: Boolean,
     val startTime: String?,
     val timeZoneId: String?,
-    val durationMinutes: Long,
+    val endTime: String?,
     val allDayDays: Long,
     val sourceStart: String?,
     val ics: String?
@@ -42,7 +42,7 @@ data class EventTemplate(
         put("allDay", allDay)
         put("startTime", startTime)
         put("timeZoneId", timeZoneId)
-        put("durationMinutes", durationMinutes)
+        put("endTime", endTime)
         put("allDayDays", allDayDays)
         put("sourceStart", sourceStart)
         put("ics", ics)
@@ -60,7 +60,7 @@ data class EventTemplate(
             allDay = json.optBoolean("allDay", false),
             startTime = json.optStringOrNull("startTime"),
             timeZoneId = json.optStringOrNull("timeZoneId"),
-            durationMinutes = json.optLong("durationMinutes", 60),
+            endTime = json.optStringOrNull("endTime") ?: oldEndTime(json),
             allDayDays = json.optLong("allDayDays", 1),
             sourceStart = json.optStringOrNull("sourceStart"),
             ics = json.optStringOrNull("ics")
@@ -78,6 +78,13 @@ data class EventTemplate(
         /** "a / b//c " → "a/b/c"; empty when nothing is left. */
         fun normaliseName(name: String): String =
             name.split("/").map { it.trim() }.filter { it.isNotEmpty() }.joinToString("/")
+
+        /** Templates of 2.34.2.20 / .21 stored a duration instead of the end time. */
+        private fun oldEndTime(json: JSONObject): String? {
+            val start = json.optStringOrNull("startTime") ?: return null
+            if (!json.has("durationMinutes")) return null
+            return runCatching { java.time.LocalTime.parse(start).plusMinutes(json.getLong("durationMinutes")).toString() }.getOrNull()
+        }
 
         private fun JSONObject.optStringOrNull(key: String): String? =
             if (isNull(key)) null else optString(key).takeIf { it.isNotEmpty() }

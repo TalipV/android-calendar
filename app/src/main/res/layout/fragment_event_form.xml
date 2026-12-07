@@ -207,28 +207,29 @@
                 android:layout_height="wrap_content"
                 app:constraint_referenced_ids="event_form_start_time,event_form_start_time_press"/>
 
-        </androidx.constraintlayout.widget.ConstraintLayout>
+            <!-- TAVU: template editor: removes the time from the template -->
+            <ImageView
+                android:id="@+id/tavu_template_clear_start"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:padding="10dp"
+                android:background="?android:selectableItemBackgroundBorderless"
+                android:contentDescription="@string/tavu_template_clear_time"
+                android:visibility="gone"
+                app:srcCompat="@drawable/ic_proton_cross"
+                app:tint="@color/icon_weak"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="@+id/event_form_start_time"
+                app:layout_constraintBottom_toBottomOf="@+id/event_form_start_time"
+                tools:visibility="visible" />
 
-        <!-- TAVU: template editor: whether the template keeps its start time -->
-        <CheckBox
-            android:id="@+id/tavu_template_fixed_time"
-            style="@style/Text.Default"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/default_margin_text_start"
-            android:layout_marginEnd="@dimen/default_margin_text_end"
-            android:text="@string/tavu_template_fixed_time"
-            android:visibility="gone"
-            app:layout_constraintTop_toBottomOf="@+id/event_form_start_layout"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            tools:visibility="visible" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/event_form_end_layout"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            app:layout_constraintTop_toBottomOf="@+id/tavu_template_fixed_time"
+            app:layout_constraintTop_toBottomOf="@+id/event_form_start_layout"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent">
 
@@ -276,6 +277,23 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="@+id/event_form_end_date"
                 tools:text="23:59" />
+
+
+            <!-- TAVU: template editor: removes the time from the template -->
+            <ImageView
+                android:id="@+id/tavu_template_clear_end"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:padding="10dp"
+                android:background="?android:selectableItemBackgroundBorderless"
+                android:contentDescription="@string/tavu_template_clear_time"
+                android:visibility="gone"
+                app:srcCompat="@drawable/ic_proton_cross"
+                app:tint="@color/icon_weak"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="@+id/event_form_end_time"
+                app:layout_constraintBottom_toBottomOf="@+id/event_form_end_time"
+                tools:visibility="visible" />
 
             <View
                 android:id="@+id/event_form_end_separator"

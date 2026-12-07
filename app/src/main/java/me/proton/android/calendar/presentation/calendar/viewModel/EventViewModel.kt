@@ -634,9 +634,10 @@ class EventViewModel @Inject constructor(
      * TAVU: the form as an event template (everything but the date). Call after the form data was
      * persisted into the event.
      *
-     * @param keepTime keep the start time; otherwise events from the template start like new events
+     * @param keepStart keep the start time; otherwise events from the template start like new events
+     * @param keepEnd keep the end time; otherwise they last the calendar's default event length
      */
-    fun tavuTemplateFromForm(name: String, keepTime: Boolean): EventTemplate {
+    fun tavuTemplateFromForm(name: String, keepStart: Boolean, keepEnd: Boolean): EventTemplate {
         val allDay = event.isAllDay()
         val start = event.getStart(eventTimeZoneId)
         val end = event.getEnd(eventTimeZoneId)
@@ -655,9 +656,9 @@ class EventViewModel @Inject constructor(
             calendarId = event.calendar.id,
             color = event.color?.takeIf { it != event.calendar.color },
             allDay = allDay,
-            startTime = if (allDay || !keepTime) null else start.toLocalTime().toString(),
+            startTime = if (allDay || !keepStart) null else start.toLocalTime().toString(),
             timeZoneId = if (allDay) null else eventTimeZoneId,
-            durationMinutes = if (allDay) 0 else ChronoUnit.MINUTES.between(start, end).coerceAtLeast(0),
+            endTime = if (allDay || !keepEnd) null else end.toLocalTime().toString(),
             allDayDays = if (allDay) ChronoUnit.DAYS.between(start.toLocalDate(), end.toLocalDate()).coerceAtLeast(1) else 1,
             sourceStart = start.toString(),
             ics = ics
@@ -673,8 +674,9 @@ class EventViewModel @Inject constructor(
     /** TAVU: template mode: the name the template had when the form opened; null for a new template. */
     var tavuTemplateOriginalName: String? = null
 
-    /** TAVU: template mode: whether the template keeps its start time. */
-    var tavuTemplateHasTime: Boolean = true
+    /** TAVU: template mode: whether the template keeps its start / end time (shown as "—" otherwise). */
+    var tavuTemplateHasStart: Boolean = false
+    var tavuTemplateHasEnd: Boolean = false
 
     /** TAVU: whether the form has its event (templates can be made from it). */
     fun tavuHasEvent(): Boolean = this::event.isInitialized
@@ -699,7 +701,14 @@ class EventViewModel @Inject constructor(
         val zoneId = template.timeZoneId ?: calendarsRepository.selectCalendarUserSettings(userId.id)?.primaryTimezone
             ?: ZoneId.systemDefault().id
         val start = ZonedDateTime.of(date, template.startTime?.let { LocalTime.parse(it) } ?: defaultStartTime, ZoneId.of(zoneId))
-        val end = start.plusMinutes(template.durationMinutes)
+        // without an end time (or one before a start that is not the template's): the default event length
+        val end = template.endTime?.let { ZonedDateTime.of(date, LocalTime.parse(it), ZoneId.of(zoneId)) }?.let { end ->
+            when {
+                end.isAfter(start) -> end
+                template.startTime != null -> end.plusDays(1) // ends after midnight
+                else -> null
+            }
+        }
         val result = initialise(
             userId,
             editMode = true,
@@ -710,8 +719,8 @@ class EventViewModel @Inject constructor(
             initStartDate = date.toString(),
             // all-day: no start time, end date is exclusive (as stored in the ICS)
             initStartTime = if (template.allDay) null else start.toLocalTime().toString(),
-            initEndDate = if (template.allDay) date.plusDays(template.allDayDays).toString() else end.toLocalDate().toString(),
-            initEndTime = if (template.allDay) null else end.toLocalTime().toString(),
+            initEndDate = if (template.allDay) date.plusDays(template.allDayDays).toString() else end?.toLocalDate()?.toString(),
+            initEndTime = if (template.allDay) null else end?.toLocalTime()?.toString(),
             isAllDay = template.allDay,
             timeZoneId = if (template.allDay) null else zoneId,
             title = template.title,
