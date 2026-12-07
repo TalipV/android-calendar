@@ -36,4 +36,31 @@
     <string name="tavu_search_error">Die Suche ist fehlgeschlagen</string>
     <string name="tavu_search_loading">Termine werden für die Suche geladen (%d%%). Bis dahin können Treffer fehlen.</string>
     <string name="tavu_search_incomplete">Nicht alle Termine konnten geladen werden, es können Treffer fehlen. Zum Fortsetzen die Suche erneut öffnen.</string>
+    <!-- event templates -->
+    <string name="tavu_template_event">Termin aus Vorlage</string>
+    <string name="tavu_templates">Terminvorlagen</string>
+    <string name="tavu_template_pick_title">Termin aus Vorlage</string>
+    <string name="tavu_template_none">Noch keine Vorlagen. Im Termin-Editor speichert das Vorlagen-Symbol oben einen Termin als Vorlage.</string>
+    <string name="tavu_template_save">Als Vorlage speichern</string>
+    <string name="tavu_template_save_button">Speichern</string>
+    <string name="tavu_template_name_hint">Name der Vorlage</string>
+    <string name="tavu_template_name_folders">Ein \"/\" bildet Ordner, z. B. Arbeit/Meetings/Daily</string>
+    <string name="tavu_template_keep_time">Startzeit %1$s übernehmen</string>
+    <string name="tavu_template_name_missing">Die Vorlage braucht einen Namen</string>
+    <string name="tavu_template_replace">Es gibt schon eine Vorlage \"%1$s\". Ersetzen?</string>
+    <string name="tavu_template_replace_button">Ersetzen</string>
+    <string name="tavu_template_saved">Vorlage \"%1$s\" gespeichert</string>
+    <string name="tavu_template_no_tasks">Vorlagen gibt es nur für Termine</string>
+    <string name="tavu_template_rename">Umbenennen</string>
+    <string name="tavu_template_delete">Löschen</string>
+    <string name="tavu_template_delete_confirm">Vorlage \"%1$s\" löschen?</string>
+    <string name="tavu_template_export">Exportieren</string>
+    <string name="tavu_template_import">Importieren</string>
+    <string name="tavu_template_close">Schließen</string>
+    <string name="tavu_template_exported">Vorlagen exportiert</string>
+    <string name="tavu_template_file_error">Die Datei konnte nicht gelesen oder geschrieben werden</string>
+    <plurals name="tavu_template_imported">
+        <item quantity="one">%d Vorlage importiert</item>
+        <item quantity="other">%d Vorlagen importiert</item>
+    </plurals>
 </resources>

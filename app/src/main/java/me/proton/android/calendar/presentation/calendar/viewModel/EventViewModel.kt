@@ -10,6 +10,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.work.Operation
 import androidx.work.WorkManager
 import biweekly.component.VAlarm
+import biweekly.component.VEvent
+import biweekly.ICalendar
+import biweekly.Biweekly
 import biweekly.parameter.ParticipationLevel
 import biweekly.parameter.ParticipationStatus
 import biweekly.parameter.Related
@@ -86,6 +89,7 @@ import me.proton.android.calendar.domain.model.Calendar
 import me.proton.android.calendar.domain.model.Event
 import me.proton.android.calendar.domain.model.EventKey
 import me.proton.android.calendar.tavu.tasks.TaskTitle
+import me.proton.android.calendar.tavu.templates.EventTemplate
 import me.proton.android.calendar.tavu.background.TavuBackground
 import me.proton.android.calendar.common.Navigation
 import me.proton.android.calendar.domain.model.key
@@ -622,6 +626,122 @@ class EventViewModel @Inject constructor(
         // without own changes must not ask to discard them
         eventEdited = false
 
+        _event.postValue(event)
+        return InitResult.Success
+    }
+
+    /**
+     * TAVU: the form as an event template (everything but the date). Call after the form data was
+     * persisted into the event.
+     *
+     * @param keepTime keep the start time; otherwise events from the template start like new events
+     */
+    fun tavuTemplateFromForm(name: String, keepTime: Boolean): EventTemplate {
+        val allDay = event.isAllDay()
+        val start = event.getStart(eventTimeZoneId)
+        val end = event.getEnd(eventTimeZoneId)
+        val details = VEvent()
+        event.iCalEvent.recurrenceRule?.value?.let { details.setRecurrenceRule(Recurrence.Builder(it).build()) }
+        event.alarms.forEach { details.addAlarm(VAlarm(it)) }
+        event.iCalEvent.attendees.forEach { attendee ->
+            attendee.extractEmail()?.let { details.addAttendee(Attendee(attendee.commonName, it)) }
+        }
+        val ics = Biweekly.write(ICalendar().apply { addEvent(details) }).go()
+        return EventTemplate(
+            name = name,
+            title = event.summary,
+            description = event.description,
+            location = event.location,
+            calendarId = event.calendar.id,
+            color = event.color?.takeIf { it != event.calendar.color },
+            allDay = allDay,
+            startTime = if (allDay || !keepTime) null else start.toLocalTime().toString(),
+            timeZoneId = if (allDay) null else eventTimeZoneId,
+            durationMinutes = if (allDay) 0 else ChronoUnit.MINUTES.between(start, end).coerceAtLeast(0),
+            allDayDays = if (allDay) ChronoUnit.DAYS.between(start.toLocalDate(), end.toLocalDate()).coerceAtLeast(1) else 1,
+            sourceStart = start.toString(),
+            ics = ics
+        )
+    }
+
+    /** TAVU: whether the form has its event (templates can be made from it). */
+    fun tavuHasEvent(): Boolean = this::event.isInitialized
+
+    /** TAVU: event start of the template, as "HH:mm", for the save dialog; null for all-day events. */
+    fun tavuFormStartTime(): String? =
+        if (event.isAllDay()) null else event.getStart(eventTimeZoneId).toLocalTime().toString()
+
+    /**
+     * TAVU: initialises the form for a new event from a template ("Event from template").
+     *
+     * @param date the selected day
+     * @param defaultStartTime start when the template has no time of its own
+     */
+    suspend fun initialiseFromTemplate(
+        userId: UserId,
+        meetIntegrations: Set<MeetIntegrationType>,
+        template: EventTemplate,
+        date: LocalDate,
+        defaultStartTime: LocalTime
+    ): InitResult {
+        val zoneId = template.timeZoneId ?: calendarsRepository.selectCalendarUserSettings(userId.id)?.primaryTimezone
+            ?: ZoneId.systemDefault().id
+        val start = ZonedDateTime.of(date, template.startTime?.let { LocalTime.parse(it) } ?: defaultStartTime, ZoneId.of(zoneId))
+        val end = start.plusMinutes(template.durationMinutes)
+        val result = initialise(
+            userId,
+            editMode = true,
+            meetIntegrations = meetIntegrations,
+            eventId = null,
+            calendarId = null,
+            occurrenceNumber = null,
+            initStartDate = date.toString(),
+            // all-day: no start time, end date is exclusive (as stored in the ICS)
+            initStartTime = if (template.allDay) null else start.toLocalTime().toString(),
+            initEndDate = if (template.allDay) date.plusDays(template.allDayDays).toString() else end.toLocalDate().toString(),
+            initEndTime = if (template.allDay) null else end.toLocalTime().toString(),
+            isAllDay = template.allDay,
+            timeZoneId = if (template.allDay) null else zoneId,
+            title = template.title,
+            description = template.description,
+            location = template.location
+        )
+        if (result != InitResult.Success) return result
+
+        // Calendar: the template's one if events can still be added to it, otherwise the default one
+        val calendar = template.calendarId?.let { calendarsRepository.selectCalendar(it) }
+        if (calendar != null && calendar.isActive && calendar.allowEditEvents && !calendar.isSubscribed &&
+            calendar.id != event.calendar.id
+        ) {
+            handleCalendar(calendar)
+        }
+        template.color?.let { handleColor(it) }
+
+        val details = template.ics?.let { runCatching { Biweekly.parse(it).first()?.events?.firstOrNull() }.getOrNull() }
+        if (details != null) {
+            // Recurrence rule, moved to the new date (weekday, "second Tuesday", end date)
+            details.recurrenceRule?.value?.let { recurrence ->
+                event.iCalEvent.setRecurrenceRule(Recurrence.Builder(recurrence).build())
+                val sourceStart = template.sourceStart?.let { runCatching { ZonedDateTime.parse(it) }.getOrNull() }
+                event.iCalendar.adjustRRuleToStartDate(sourceStart)
+            }
+            // Notifications as in the template
+            event.clearAlarms()
+            event.addAlarms(details.alarms.map { VAlarm(it) })
+            hasEmailNotifications = event.hasEmailNotifications
+            // Participants
+            val emails = details.attendees.mapNotNull { it.extractEmail() }
+            if (emails.isNotEmpty() && isChangingAttendeesAllowed()) {
+                val canonical = getCanonicalEmailsUseCase(userId, emails)
+                details.attendees.forEach { attendee ->
+                    val email = attendee.extractEmail() ?: return@forEach
+                    handleAttendee(Attendee(attendee.commonName, email), canonical[email] ?: email)
+                }
+            }
+        }
+
+        // like a new event: leaving the form without own changes must not ask to discard them
+        eventEdited = false
         _event.postValue(event)
         return InitResult.Success
     }

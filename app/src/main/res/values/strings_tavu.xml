@@ -36,4 +36,31 @@
     <string name="tavu_search_error">The search failed</string>
     <string name="tavu_search_loading">Events are being downloaded for the search (%d%%). Until then results can be missing.</string>
     <string name="tavu_search_incomplete">Not all events could be downloaded, so results can be missing. Open the search again to continue.</string>
+    <!-- event templates -->
+    <string name="tavu_template_event">Event from template</string>
+    <string name="tavu_templates">Event templates</string>
+    <string name="tavu_template_pick_title">Event from template</string>
+    <string name="tavu_template_none">No templates yet. In the event editor, the template button at the top saves an event as a template.</string>
+    <string name="tavu_template_save">Save as template</string>
+    <string name="tavu_template_save_button">Save</string>
+    <string name="tavu_template_name_hint">Template name</string>
+    <string name="tavu_template_name_folders">A \"/\" makes folders, e.g. Work/Meetings/Daily</string>
+    <string name="tavu_template_keep_time">Keep the start time %1$s</string>
+    <string name="tavu_template_name_missing">The template needs a name</string>
+    <string name="tavu_template_replace">A template \"%1$s\" exists already. Replace it?</string>
+    <string name="tavu_template_replace_button">Replace</string>
+    <string name="tavu_template_saved">Template \"%1$s\" saved</string>
+    <string name="tavu_template_no_tasks">Templates are only for events</string>
+    <string name="tavu_template_rename">Rename</string>
+    <string name="tavu_template_delete">Delete</string>
+    <string name="tavu_template_delete_confirm">Delete the template \"%1$s\"?</string>
+    <string name="tavu_template_export">Export</string>
+    <string name="tavu_template_import">Import</string>
+    <string name="tavu_template_close">Close</string>
+    <string name="tavu_template_exported">Templates exported</string>
+    <string name="tavu_template_file_error">The file could not be read or written</string>
+    <plurals name="tavu_template_imported">
+        <item quantity="one">%d template imported</item>
+        <item quantity="other">%d templates imported</item>
+    </plurals>
 </resources>

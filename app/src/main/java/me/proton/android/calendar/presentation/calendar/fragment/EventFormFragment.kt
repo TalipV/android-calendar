@@ -15,9 +15,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.ImageButton
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.Toolbar
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.ImageViewCompat
@@ -41,6 +43,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.proton.android.calendar.R
 import me.proton.android.calendar.tavu.tasks.TaskTitle
+import me.proton.android.calendar.tavu.templates.EventTemplateDialogs
+import me.proton.android.calendar.tavu.templates.EventTemplateStore
 import me.proton.android.calendar.common.FormValidation
 import me.proton.android.calendar.common.FormValidation.ATTENDEE_MAX_CHIP_ALLOWED
 import me.proton.android.calendar.common.FragmentArguments.DEFAULT_NOTIFICATIONS_TYPE_ARG
@@ -95,6 +99,7 @@ import me.proton.core.util.kotlin.takeIfNotBlank
 import org.koin.android.ext.android.inject
 import org.koin.core.KoinComponent
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import kotlin.coroutines.CoroutineContext
@@ -269,8 +274,18 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
         loadingAction = layoutInflater.inflate(R.layout.toolbar_action_loader, dialogToolbarContent, false)
         loadingAction.visibleOrGone(false)
 
+        // TAVU: "Save as template" (everything but the date), left of "Save"
+        val tavuTemplateButton = layoutInflater.inflate(R.layout.toolbar_action_button, dialogToolbarContent, false)
+        with(tavuTemplateButton.findViewById<ImageButton>(R.id.imageButton)) {
+            setImageResource(R.drawable.tavu_ic_template)
+            contentDescription = getString(R.string.tavu_template_save)
+            TooltipCompat.setTooltipText(tavuTemplateButton, contentDescription)
+        }
+        tavuTemplateButton.setOnSingleClickListener { onTavuSaveAsTemplate() }
+
         // TODO extract somewhere to remove boilerplate
         with(toolbar.findViewById<ViewGroup>(R.id.dialog_toolbar_content)) {
+            addView(tavuTemplateButton) // TAVU
             addView(
                 buttonSave, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT)
             )
@@ -281,6 +296,25 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
             addView(
                 loadingAction, layoutParams
             )
+        }
+    }
+
+    /** TAVU: stores the form as a named template; not for tasks. */
+    private fun onTavuSaveAsTemplate() {
+        if (!eventViewModel.tavuHasEvent()) return
+        if (eventViewModel.tavuTaskMode) {
+            Toast.makeText(requireContext(), R.string.tavu_template_no_tasks, Toast.LENGTH_LONG).show()
+            return
+        }
+        persistFormData()
+        val context = requireContext()
+        EventTemplateDialogs.showSave(
+            context,
+            suggestedName = binding.eventFormTitle.text.toString().trim(),
+            startTime = eventViewModel.tavuFormStartTime()
+        ) { name, keepTime ->
+            EventTemplateStore.save(context, eventViewModel.tavuTemplateFromForm(name, keepTime))
+            Toast.makeText(context, getString(R.string.tavu_template_saved, name), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -395,6 +429,22 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
                 } else if (navigationArguments.tavuRestore) {
                     // TAVU: form with the input of a failed background save
                     eventViewModel.initialiseTavuRestore(userId, featureFlagViewModel.enabledMeetIntegrations())
+                } else if (navigationArguments.tavuTemplateName != null) {
+                    // TAVU: new event from a template, on the selected day
+                    val template = EventTemplateStore.find(requireContext(), navigationArguments.tavuTemplateName.orEmpty())
+                    val startDate = navigationArguments.initStartDate?.let { LocalDate.parse(it) }
+                    val startTime = navigationArguments.initStartTime?.let { LocalTime.parse(it) }
+                    if (template == null || startDate == null || startTime == null) {
+                        EventViewModel.InitResult.Error.Default("TAVU: template ${navigationArguments.tavuTemplateName} not found")
+                    } else {
+                        eventViewModel.initialiseFromTemplate(
+                            userId,
+                            meetIntegrations = featureFlagViewModel.enabledMeetIntegrations(),
+                            template = template,
+                            date = startDate,
+                            defaultStartTime = startTime
+                        )
+                    }
                 } else if (duplicateEventId != null && duplicateCalendarId != null) {
                     // TAVU: new event prefilled with a copy of an existing one
                     eventViewModel.initialiseDuplicate(
@@ -420,7 +470,7 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
             }
 
             if (viewModeInitStatus == EventViewModel.InitResult.Success) {
-                if (navigationArguments.eventId == null && duplicateEventId == null) {
+                if (navigationArguments.eventId == null && duplicateEventId == null && navigationArguments.tavuTemplateName == null) {
                     binding.eventFormTitle.requestFocus()
                     requireContext().showKeyboard()
                 }

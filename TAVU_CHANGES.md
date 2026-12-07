@@ -426,3 +426,38 @@ description, location, organizer and participants of the visible calendars; all 
   event, falling back to the old way if the server does not offer pages; only visible calendars;
   stores a page in one transaction and decrypts it in parallel. `SearchDao.kt`: an event indexed in
   the same version is not decrypted again. `ValueStore.kt`: new keys for the progress.
+
+## 17. Event templates (since 2.34.2.20)
+
+A template is an event without a date, with its own name; a "/" in the name makes folders
+("Work/Meetings/Daily"). Templates are stored only on this device (shared preferences
+`tavu_event_templates`, JSON); the settings export and import them as a file.
+
+- **Saving:** new toolbar button left of "Save" in the event form (`tavu_ic_template`), not for
+  tasks. Asks for the name (suggested: the title), offers to keep the start time ("Keep the start
+  time 09:00"; otherwise the event starts like a new one) and asks before replacing a template of
+  the same name. Kept: title, description, location, calendar, own color, all-day, duration (or
+  number of days), time zone, recurrence rule, notifications (as they are in the form) and
+  participants. Not kept: date, video conference.
+- **Using:** the "new event" button offers a third entry "Event from template". The picker lists
+  folders first, then templates, alphabetically; folders open and close in the same list. The event
+  form opens prefilled on the selected day (start: the template's time, otherwise now today and
+  08:00 on other days); nothing is saved until "Save". The calendar is used only if events can
+  still be added to it; the recurrence rule is moved to the new date (`adjustRRuleToStartDate`,
+  weekdays, "second Tuesday", end date). Participants are added like in the participants screen.
+- **Settings:** new entry "Event templates" (below the account items): list of all templates by
+  name (rename, delete), buttons "Export" / "Import" (`calendar-templates.json`; a template of the
+  same name is replaced on import). To change a template: create an event from it, change it, and
+  save it as a template under the same name.
+- New package `tavu/templates/`: `EventTemplate.kt` (model, `EventTemplateStore`),
+  `EventTemplateDialogs.kt` (picker, save, manager, folder tree `TemplateFolder`).
+- `presentation/calendar/viewModel/EventViewModel.kt`: `tavuTemplateFromForm`, `tavuFormStartTime`,
+  `tavuHasEvent`, `initialiseFromTemplate`.
+- `presentation/calendar/fragment/EventFormFragment.kt`: toolbar button, `onTavuSaveAsTemplate`,
+  init branch for `tavuTemplateName`.
+- `presentation/calendar/fragment/MonthFragment.kt`: menu entry; `presentation/settings/fragment/
+  SettingsFragment.kt`: settings entry, export / import; `common/Navigation.kt`
+  `toEventFromTemplate`; `res/navigation/graph_main.xml` deep link `deepLinkTavuTemplate`
+  (`event/createFromTemplate`) and argument `tavuTemplateName`.
+- New resources: `drawable/tavu_ic_template.xml`, strings `tavu_template*`, `tavu_templates`,
+  plurals `tavu_template_imported`.

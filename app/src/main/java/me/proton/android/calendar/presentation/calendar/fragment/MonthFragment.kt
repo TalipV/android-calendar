@@ -104,6 +104,7 @@ import me.proton.android.calendar.presentation.calendar.pagerAdapter.AgendaPager
 import me.proton.android.calendar.presentation.calendar.schedule.ScheduleController
 import me.proton.android.calendar.tavu.tasks.TaskService
 import me.proton.android.calendar.tavu.tasks.TaskTitle
+import me.proton.android.calendar.tavu.templates.EventTemplateDialogs
 import me.proton.android.calendar.presentation.calendar.pagerAdapter.MiniCalendarPagerAdapter
 import me.proton.android.calendar.presentation.calendar.pagerAdapter.MonthPagerAdapter
 import me.proton.android.calendar.presentation.calendar.viewModel.CalendarViewModel
@@ -254,9 +255,18 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
             PopupMenu(requireContext(), anchor).apply {
                 menu.add(Menu.NONE, 1, 0, R.string.tavu_event)
                 menu.add(Menu.NONE, 2, 1, R.string.tavu_task)
+                menu.add(Menu.NONE, 3, 2, R.string.tavu_template_event)
                 setOnMenuItemClickListener { item ->
                     when (item.itemId) {
                         1 -> buttonCreate.performClick()
+                        3 -> EventTemplateDialogs.showPicker(requireContext()) { template ->
+                            // TAVU: like a new event: the selected day; now (rounded) today, 08:00 on other days
+                            val date = calendarViewModel.selectedDateTime.value?.first ?: LocalDate.now(timeZoneId)
+                            val start = if (date == LocalDate.now(timeZoneId)) ICalUtilsImpl.generateEventStart(timeZoneId, date)
+                            else ZonedDateTime.of(date, LocalTime.of(8, 0), timeZoneId).toLocalDateTime()
+                            requireActivity().findNavController(R.id.nav_host_fragment_container_view)
+                                .navigate(Navigation.Deeplink.toEventFromTemplate(start.toLocalDate(), start.toLocalTime(), template.name))
+                        }
                         else -> {
                             // new task: Proton's event form in task mode, now (rounded) today, 09:00 on other days
                             val date = calendarViewModel.selectedDateTime.value?.first ?: LocalDate.now(timeZoneId)

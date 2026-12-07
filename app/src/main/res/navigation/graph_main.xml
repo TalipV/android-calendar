@@ -257,6 +257,11 @@
             android:id="@+id/deepLinkTavuTask"
             android:autoVerify="true"
             app:uri="proton-calendar://protonmail.com/event/createTask?initStartDate={initStartDate}&amp;initStartTime={initStartTime}&amp;tavuTask={tavuTask}" />
+        <!-- TAVU: new event from a template -->
+        <deepLink
+            android:id="@+id/deepLinkTavuTemplate"
+            android:autoVerify="true"
+            app:uri="proton-calendar://protonmail.com/event/createFromTemplate?initStartDate={initStartDate}&amp;initStartTime={initStartTime}&amp;tavuTemplateName={tavuTemplateName}" />
         <!-- TAVU: duplicate an existing event -->
         <deepLink
             android:id="@+id/deepLinkTavuDuplicate"
@@ -344,6 +349,11 @@
             android:name="tavuTask"
             app:argType="boolean"
             android:defaultValue="false" />
+        <argument
+            android:name="tavuTemplateName"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
         <argument
             android:name="tavuRestore"
             app:argType="boolean"

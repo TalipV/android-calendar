@@ -52,6 +52,9 @@ object Navigation {
         // TAVU: event form in task mode for a new task
         fun toTaskCreate(initStartDate: LocalDate, initStartTime: LocalTime) =
             Uri.parse("proton-calendar://protonmail.com/event/createTask?initStartDate=$initStartDate&initStartTime=$initStartTime&tavuTask=true")
+        // TAVU: new event from a template (the name is looked up in EventTemplateStore)
+        fun toEventFromTemplate(initStartDate: LocalDate, initStartTime: LocalTime, templateName: String) =
+            Uri.parse("proton-calendar://protonmail.com/event/createFromTemplate?initStartDate=$initStartDate&initStartTime=$initStartTime&tavuTemplateName=${Uri.encode(templateName)}")
         // TAVU: event form prefilled with a copy of an existing event
         fun toEventDuplicate(eventId: String, calendarId: String, occurrenceNumber: Int? = 0) = Uri.parse("proton-calendar://protonmail.com/event/duplicate?duplicateEventId=$eventId&duplicateCalendarId=$calendarId&duplicateOccurrenceNumber=${occurrenceNumber ?: 0}")
         fun toImportAssistant(code: String) = Uri.parse("proton-calendar://protonmail.com/import?code=$code")

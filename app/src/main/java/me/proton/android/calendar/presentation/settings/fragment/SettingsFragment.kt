@@ -1,5 +1,9 @@
 package me.proton.android.calendar.presentation.settings.fragment
 
+import me.proton.android.calendar.tavu.templates.EventTemplateStore
+import me.proton.android.calendar.tavu.templates.EventTemplateDialogs
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Build
@@ -110,6 +114,31 @@ class SettingsFragment : BaseDialogFragment<FragmentSettingsBinding>(), KoinComp
 
     private val logExportHelper = LogExportHelper(this)
 
+    // TAVU: export / import of the event templates as a file
+    private val tavuTemplateExport = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri ?: return@registerForActivityResult
+        val context = context ?: return@registerForActivityResult
+        val written = runCatching {
+            context.contentResolver.openOutputStream(uri)?.use { it.write(EventTemplateStore.export(context).toByteArray()) }
+        }.isSuccess
+        Toast.makeText(context, if (written) R.string.tavu_template_exported else R.string.tavu_template_file_error, Toast.LENGTH_LONG).show()
+    }
+    private val tavuTemplateImport = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@registerForActivityResult
+        val context = context ?: return@registerForActivityResult
+        val count = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { EventTemplateStore.import(context, it.readBytes().decodeToString()) }
+        }.getOrNull()
+        if (count == null) Toast.makeText(context, R.string.tavu_template_file_error, Toast.LENGTH_LONG).show()
+        else Toast.makeText(context, resources.getQuantityString(R.plurals.tavu_template_imported, count, count), Toast.LENGTH_LONG).show()
+    }
+
+    private fun showTavuTemplates() = EventTemplateDialogs.showManager(
+        requireContext(),
+        onExport = { tavuTemplateExport.launch("calendar-templates.json") },
+        onImport = { tavuTemplateImport.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
+    )
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
@@ -132,6 +161,11 @@ class SettingsFragment : BaseDialogFragment<FragmentSettingsBinding>(), KoinComp
                                     onClick = onClick
                                 )
                             }
+                        )
+                        // TAVU: event templates (rename, delete, export, import)
+                        ProtonSettingsItem(
+                            name = getString(R.string.tavu_templates),
+                            onClick = { showTavuTemplates() }
                         )
                         if (logsExportEnabled) {
                             ProtonSettingsItem(
