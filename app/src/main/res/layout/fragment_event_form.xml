@@ -57,7 +57,7 @@
             android:layout_marginTop="@dimen/spacing_large"
             android:layout_marginStart="@dimen/default_margin_text_start"
             android:layout_marginEnd="@dimen/default_margin_text_end"
-            app:layout_constraintTop_toBottomOf="@+id/tavu_template_name_info""
+            app:layout_constraintTop_toBottomOf="@+id/tavu_template_name_info"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />
 
