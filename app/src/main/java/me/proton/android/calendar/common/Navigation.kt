@@ -55,6 +55,13 @@ object Navigation {
         // TAVU: new event from a template (the name is looked up in EventTemplateStore)
         fun toEventFromTemplate(initStartDate: LocalDate, initStartTime: LocalTime, templateName: String) =
             Uri.parse("proton-calendar://protonmail.com/event/createFromTemplate?initStartDate=$initStartDate&initStartTime=$initStartTime&tavuTemplateName=${Uri.encode(templateName)}")
+        // TAVU: the event form as template editor: a stored template, a new one from form data, or from an event
+        fun toTemplateEdit(templateName: String) =
+            Uri.parse("proton-calendar://protonmail.com/event/template?tavuTemplateEdit=${Uri.encode(templateName)}")
+        fun toTemplateDraft(encodedTemplate: String) =
+            Uri.parse("proton-calendar://protonmail.com/event/templateDraft?tavuTemplateDraft=$encodedTemplate")
+        fun toEventAsTemplate(eventId: String, calendarId: String, occurrenceNumber: Int? = 0) =
+            Uri.parse("proton-calendar://protonmail.com/event/duplicateAsTemplate?duplicateEventId=$eventId&duplicateCalendarId=$calendarId&duplicateOccurrenceNumber=${occurrenceNumber ?: 0}&tavuAsTemplate=true")
         // TAVU: event form prefilled with a copy of an existing event
         fun toEventDuplicate(eventId: String, calendarId: String, occurrenceNumber: Int? = 0) = Uri.parse("proton-calendar://protonmail.com/event/duplicate?duplicateEventId=$eventId&duplicateCalendarId=$calendarId&duplicateOccurrenceNumber=${occurrenceNumber ?: 0}")
         fun toImportAssistant(code: String) = Uri.parse("proton-calendar://protonmail.com/import?code=$code")

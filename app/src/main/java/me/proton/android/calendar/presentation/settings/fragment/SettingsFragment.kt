@@ -1,6 +1,7 @@
 package me.proton.android.calendar.presentation.settings.fragment
 
 import me.proton.android.calendar.tavu.templates.EventTemplateStore
+import me.proton.android.calendar.common.Navigation
 import me.proton.android.calendar.tavu.templates.EventTemplateDialogs
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -135,8 +136,16 @@ class SettingsFragment : BaseDialogFragment<FragmentSettingsBinding>(), KoinComp
 
     private fun showTavuTemplates() = EventTemplateDialogs.showManager(
         requireContext(),
-        onExport = { tavuTemplateExport.launch("calendar-templates.json") },
-        onImport = { tavuTemplateImport.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
+        object : EventTemplateDialogs.ManagerActions {
+            override fun onEdit(name: String) {
+                findNavController().navigate(Navigation.Deeplink.toTemplateEdit(name))
+            }
+
+            override fun onExport() = tavuTemplateExport.launch("calendar-templates.json")
+
+            override fun onImport() =
+                tavuTemplateImport.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+        }
     )
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {

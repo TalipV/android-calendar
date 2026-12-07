@@ -1,6 +1,7 @@
 package me.proton.android.calendar.tavu.templates
 
 import android.content.Context
+import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -50,7 +51,7 @@ data class EventTemplate(
     companion object {
 
         fun fromJson(json: JSONObject) = EventTemplate(
-            name = json.getString("name"),
+            name = json.optString("name"),
             title = json.optStringOrNull("title"),
             description = json.optStringOrNull("description"),
             location = json.optStringOrNull("location"),
@@ -64,6 +65,15 @@ data class EventTemplate(
             sourceStart = json.optStringOrNull("sourceStart"),
             ics = json.optStringOrNull("ics")
         )
+
+        /** The template as a URL-safe text (Base64 of its JSON), to pass it to the template editor. */
+        fun encode(template: EventTemplate): String =
+            Base64.encodeToString(template.toJson().toString().toByteArray(), BASE64_FLAGS)
+
+        fun decode(text: String): EventTemplate? =
+            runCatching { fromJson(JSONObject(String(Base64.decode(text, BASE64_FLAGS)))) }.getOrNull()
+
+        private const val BASE64_FLAGS = Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
 
         /** "a / b//c " → "a/b/c"; empty when nothing is left. */
         fun normaliseName(name: String): String =

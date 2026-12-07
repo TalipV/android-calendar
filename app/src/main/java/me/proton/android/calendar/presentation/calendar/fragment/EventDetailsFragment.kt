@@ -246,10 +246,15 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
         val popup = PopupMenu(requireContext(), anchor)
         if (canDeleteEvent) popup.menu.add(Menu.NONE, MENU_ITEM_DELETE, 0, R.string.action_delete)
         popup.menu.add(Menu.NONE, MENU_ITEM_DUPLICATE, 1, R.string.tavu_action_duplicate)
+        // TAVU: event template from this event (not for tasks)
+        if (!TaskTitle.isTask(eventViewModel.eventLiveData.value?.summary)) {
+            popup.menu.add(Menu.NONE, MENU_ITEM_TEMPLATE, 2, R.string.tavu_template_from_event)
+        }
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 MENU_ITEM_DELETE -> { onDeleteSelected(); true }
                 MENU_ITEM_DUPLICATE -> { onDuplicateSelected(); true }
+                MENU_ITEM_TEMPLATE -> { onTemplateSelected(); true }
                 else -> false
             }
         }
@@ -268,6 +273,20 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
                 calendarViewModel.timeFormatIs24Hour(requireContext())
             )
         }
+    }
+
+    /** TAVU: opens the template editor with this event (its date is not kept). */
+    private fun onTemplateSelected() {
+        val calendarId = navigationArguments.calendarId
+            ?: eventViewModel.eventLiveData.value?.calendar?.id
+            ?: return
+        findNavController().navigate(
+            Navigation.Deeplink.toEventAsTemplate(
+                navigationArguments.eventId,
+                calendarId,
+                navigationArguments.occurrenceNumber
+            )
+        )
     }
 
     private fun onDuplicateSelected() {
@@ -1025,3 +1044,4 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
 // TAVU: item IDs of the event details overflow menu
 private const val MENU_ITEM_DELETE = 1
 private const val MENU_ITEM_DUPLICATE = 2
+private const val MENU_ITEM_TEMPLATE = 3

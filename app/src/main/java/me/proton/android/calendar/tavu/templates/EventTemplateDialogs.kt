@@ -1,10 +1,8 @@
 package me.proton.android.calendar.tavu.templates
 
 import android.content.Context
-import android.text.InputType
 import android.util.TypedValue
-import android.view.View
-import android.widget.CheckBox
+import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -60,84 +58,59 @@ object EventTemplateDialogs {
             .show()
     }
 
-    /**
-     * Asks for the name of a new template.
-     *
-     * @param startTime the time of the event ("09:00"), offered to keep; null for all-day events
-     */
-    fun showSave(context: Context, suggestedName: String, startTime: String?, onSave: (name: String, keepTime: Boolean) -> Unit) {
-        val padding = context.dp(20)
-        val input = EditText(context).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-            setText(suggestedName)
-            setSelection(text.length)
-            setHint(R.string.tavu_template_name_hint)
-        }
-        val keepTime = CheckBox(context).apply {
-            text = context.getString(R.string.tavu_template_keep_time, startTime.orEmpty())
-            isChecked = true
-            visibility = if (startTime == null) View.GONE else View.VISIBLE
-        }
-        val content = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(padding, context.dp(8), padding, 0)
-            addView(input)
-            addView(TextView(context).apply {
-                setText(R.string.tavu_template_name_folders)
-                setTextAppearance(R.style.Text_Caption)
-                setPadding(0, context.dp(4), 0, context.dp(8))
-            })
-            addView(keepTime)
-        }
-        MaterialAlertDialogBuilder(context)
-            .setTitle(R.string.tavu_template_save)
-            .setView(content)
-            .setPositiveButton(R.string.tavu_template_save_button) { _, _ ->
-                val name = EventTemplate.normaliseName(input.text.toString())
-                when {
-                    name.isEmpty() -> Toast.makeText(context, R.string.tavu_template_name_missing, Toast.LENGTH_LONG).show()
-                    EventTemplateStore.find(context, name) != null -> MaterialAlertDialogBuilder(context)
-                        .setMessage(context.getString(R.string.tavu_template_replace, name))
-                        .setPositiveButton(R.string.tavu_template_replace_button) { _, _ -> onSave(name, keepTime.isChecked) }
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show()
-                    else -> onSave(name, keepTime.isChecked)
-                }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    /** All templates by name, to rename or delete them, and export / import. */
-    fun showManager(context: Context, onExport: () -> Unit, onImport: () -> Unit) {
+    /** All templates by name, to edit, rename or delete them, and export / import. */
+    fun showManager(context: Context, actions: ManagerActions) {
         val templates = EventTemplateStore.all(context)
         val names = templates.map { it.name }.toTypedArray()
-        MaterialAlertDialogBuilder(context)
+        val dialog = MaterialAlertDialogBuilder(context)
             .setTitle(R.string.tavu_templates)
             .apply {
                 if (names.isEmpty()) setMessage(R.string.tavu_template_none)
-                else setItems(names) { _, index -> showTemplateActions(context, names[index], onExport, onImport) }
+                else setItems(names) { _, index -> showTemplateActions(context, names[index], actions) }
             }
-            .setPositiveButton(R.string.tavu_template_export) { _, _ -> onExport() }
-            .setNeutralButton(R.string.tavu_template_import) { _, _ -> onImport() }
-            .setNegativeButton(R.string.tavu_template_close, null)
+            .setNeutralButton(R.string.tavu_template_import) { _, _ -> actions.onImport() }
+            .setNegativeButton(R.string.tavu_template_export) { _, _ -> actions.onExport() }
+            .setPositiveButton(R.string.tavu_template_close, null)
             .show()
+        // "Import" and "Export" together on the left, "Close" alone on the right
+        val importButton = dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+        val exportButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+        val bar = importButton?.parent as? ViewGroup ?: return
+        if (exportButton?.parent === bar) {
+            bar.removeView(exportButton)
+            bar.addView(exportButton, bar.indexOfChild(importButton) + 1)
+        }
     }
 
-    private fun showTemplateActions(context: Context, name: String, onExport: () -> Unit, onImport: () -> Unit) {
-        val reopen = { showManager(context, onExport, onImport) }
+    /** What the template list of the settings can start. */
+    interface ManagerActions {
+        fun onEdit(name: String)
+        fun onExport()
+        fun onImport()
+    }
+
+    private fun showTemplateActions(context: Context, name: String, actions: ManagerActions) {
+        val reopen = { showManager(context, actions) }
+        val items = arrayOf(
+            context.getString(R.string.tavu_template_edit),
+            context.getString(R.string.tavu_template_rename),
+            context.getString(R.string.tavu_template_delete)
+        )
         MaterialAlertDialogBuilder(context)
             .setTitle(name)
-            .setItems(arrayOf(context.getString(R.string.tavu_template_rename), context.getString(R.string.tavu_template_delete))) { _, which ->
-                if (which == 0) showRename(context, name, reopen)
-                else MaterialAlertDialogBuilder(context)
-                    .setMessage(context.getString(R.string.tavu_template_delete_confirm, name))
-                    .setPositiveButton(R.string.tavu_template_delete) { _, _ ->
-                        EventTemplateStore.delete(context, name)
-                        reopen()
-                    }
-                    .setNegativeButton(android.R.string.cancel) { _, _ -> reopen() }
-                    .show()
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> actions.onEdit(name)
+                    1 -> showRename(context, name, reopen)
+                    else -> MaterialAlertDialogBuilder(context)
+                        .setMessage(context.getString(R.string.tavu_template_delete_confirm, name))
+                        .setPositiveButton(R.string.tavu_template_delete) { _, _ ->
+                            EventTemplateStore.delete(context, name)
+                            reopen()
+                        }
+                        .setNegativeButton(android.R.string.cancel) { _, _ -> reopen() }
+                        .show()
+                }
             }
             .setNegativeButton(android.R.string.cancel) { _, _ -> reopen() }
             .show()
@@ -157,7 +130,12 @@ object EventTemplateDialogs {
             })
             .setPositiveButton(R.string.tavu_template_save_button) { _, _ ->
                 val newName = EventTemplate.normaliseName(input.text.toString())
-                if (newName.isNotEmpty() && newName != name) EventTemplateStore.rename(context, name, newName)
+                when {
+                    newName.isEmpty() || newName == name -> Unit
+                    EventTemplateStore.find(context, newName) != null ->
+                        Toast.makeText(context, R.string.tavu_template_name_taken, Toast.LENGTH_LONG).show()
+                    else -> EventTemplateStore.rename(context, name, newName)
+                }
                 done()
             }
             .setNegativeButton(android.R.string.cancel) { _, _ -> done() }

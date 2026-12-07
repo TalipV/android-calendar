@@ -257,6 +257,19 @@
             android:id="@+id/deepLinkTavuTask"
             android:autoVerify="true"
             app:uri="proton-calendar://protonmail.com/event/createTask?initStartDate={initStartDate}&amp;initStartTime={initStartTime}&amp;tavuTask={tavuTask}" />
+        <!-- TAVU: the form as template editor -->
+        <deepLink
+            android:id="@+id/deepLinkTavuTemplateEdit"
+            android:autoVerify="true"
+            app:uri="proton-calendar://protonmail.com/event/template?tavuTemplateEdit={tavuTemplateEdit}" />
+        <deepLink
+            android:id="@+id/deepLinkTavuTemplateDraft"
+            android:autoVerify="true"
+            app:uri="proton-calendar://protonmail.com/event/templateDraft?tavuTemplateDraft={tavuTemplateDraft}" />
+        <deepLink
+            android:id="@+id/deepLinkTavuEventAsTemplate"
+            android:autoVerify="true"
+            app:uri="proton-calendar://protonmail.com/event/duplicateAsTemplate?duplicateEventId={duplicateEventId}&amp;duplicateCalendarId={duplicateCalendarId}&amp;duplicateOccurrenceNumber={duplicateOccurrenceNumber}&amp;tavuAsTemplate={tavuAsTemplate}" />
         <!-- TAVU: new event from a template -->
         <deepLink
             android:id="@+id/deepLinkTavuTemplate"
@@ -354,6 +367,20 @@
             app:argType="string"
             app:nullable="true"
             android:defaultValue="@null" />
+        <argument
+            android:name="tavuTemplateEdit"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+        <argument
+            android:name="tavuTemplateDraft"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+        <argument
+            android:name="tavuAsTemplate"
+            app:argType="boolean"
+            android:defaultValue="false" />
         <argument
             android:name="tavuRestore"
             app:argType="boolean"

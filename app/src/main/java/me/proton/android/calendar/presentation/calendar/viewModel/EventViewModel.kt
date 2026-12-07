@@ -664,6 +664,18 @@ class EventViewModel @Inject constructor(
         )
     }
 
+    /**
+     * TAVU: the form edits a template, not an event (see EventFormFragment): "Save" stores the template,
+     * dates are not shown, and adding participants does not ask for a video conference.
+     */
+    var tavuTemplateMode: Boolean = false
+
+    /** TAVU: template mode: the name the template had when the form opened; null for a new template. */
+    var tavuTemplateOriginalName: String? = null
+
+    /** TAVU: template mode: whether the template keeps its start time. */
+    var tavuTemplateHasTime: Boolean = true
+
     /** TAVU: whether the form has its event (templates can be made from it). */
     fun tavuHasEvent(): Boolean = this::event.isInitialized
 
@@ -1815,7 +1827,8 @@ class EventViewModel @Inject constructor(
                 event.iCalEvent.organizer = Organizer(organizerEmail, organizerEmail)
             }
 
-            if (prevAttendeesCount == 0 && !event.hasValidVideoConferenceInData()) {
+            // TAVU: not while editing a template (it keeps no video conference)
+            if (prevAttendeesCount == 0 && !tavuTemplateMode && !event.hasValidVideoConferenceInData()) {
                 requestProtonMeetUrl(isAuto = true)
             }
         } else {

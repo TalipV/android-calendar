@@ -40,15 +40,12 @@
     <string name="tavu_template_event">Event from template</string>
     <string name="tavu_templates">Event templates</string>
     <string name="tavu_template_pick_title">Event from template</string>
-    <string name="tavu_template_none">No templates yet. In the event editor, the template button at the top saves an event as a template.</string>
+    <string name="tavu_template_none">No templates yet. Create one with \"Save as template\" in the event editor or in the \"...\" menu of an event.</string>
     <string name="tavu_template_save">Save as template</string>
     <string name="tavu_template_save_button">Save</string>
     <string name="tavu_template_name_hint">Template name</string>
     <string name="tavu_template_name_folders">A \"/\" makes folders, e.g. Work/Meetings/Daily</string>
-    <string name="tavu_template_keep_time">Keep the start time %1$s</string>
     <string name="tavu_template_name_missing">The template needs a name</string>
-    <string name="tavu_template_replace">A template \"%1$s\" exists already. Replace it?</string>
-    <string name="tavu_template_replace_button">Replace</string>
     <string name="tavu_template_saved">Template \"%1$s\" saved</string>
     <string name="tavu_template_no_tasks">Templates are only for events</string>
     <string name="tavu_template_rename">Rename</string>
@@ -62,5 +59,19 @@
     <plurals name="tavu_template_imported">
         <item quantity="one">%d template imported</item>
         <item quantity="other">%d templates imported</item>
+    </plurals>
+    <string name="tavu_template_name_taken">A template with this name exists already</string>
+    <string name="tavu_template_start">Start</string>
+    <string name="tavu_template_end">End</string>
+    <string name="tavu_template_fixed_time">Fixed start time (otherwise like a new event)</string>
+    <string name="tavu_template_edit">Edit</string>
+    <string name="tavu_template_from_event">Save as template</string>
+    <string name="tavu_template_unsaved_title">Save the changes?</string>
+    <string name="tavu_template_unsaved_message">The event has unsaved changes. The template takes them either way. Save them in the event too, or discard them?</string>
+    <string name="tavu_template_unsaved_save">Save</string>
+    <string name="tavu_template_unsaved_discard">Discard</string>
+    <plurals name="tavu_template_end_days">
+        <item quantity="one">End (+%d day)</item>
+        <item quantity="other">End (+%d days)</item>
     </plurals>
 </resources>

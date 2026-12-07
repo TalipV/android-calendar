@@ -254,8 +254,8 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
         binding.tavuCreateEventButton.setOnClickListener { anchor ->
             PopupMenu(requireContext(), anchor).apply {
                 menu.add(Menu.NONE, 1, 0, R.string.tavu_event)
-                menu.add(Menu.NONE, 2, 1, R.string.tavu_task)
-                menu.add(Menu.NONE, 3, 2, R.string.tavu_template_event)
+                menu.add(Menu.NONE, 3, 1, R.string.tavu_template_event)
+                menu.add(Menu.NONE, 2, 2, R.string.tavu_task)
                 setOnMenuItemClickListener { item ->
                     when (item.itemId) {
                         1 -> buttonCreate.performClick()

@@ -40,15 +40,12 @@
     <string name="tavu_template_event">Termin aus Vorlage</string>
     <string name="tavu_templates">Terminvorlagen</string>
     <string name="tavu_template_pick_title">Termin aus Vorlage</string>
-    <string name="tavu_template_none">Noch keine Vorlagen. Im Termin-Editor speichert das Vorlagen-Symbol oben einen Termin als Vorlage.</string>
+    <string name="tavu_template_none">Noch keine Vorlagen. Lege eine an mit „Als Vorlage speichern“ im Termin-Editor oder im „…“-Menü eines Termins.</string>
     <string name="tavu_template_save">Als Vorlage speichern</string>
     <string name="tavu_template_save_button">Speichern</string>
     <string name="tavu_template_name_hint">Name der Vorlage</string>
     <string name="tavu_template_name_folders">Ein \"/\" bildet Ordner, z. B. Arbeit/Meetings/Daily</string>
-    <string name="tavu_template_keep_time">Startzeit %1$s übernehmen</string>
     <string name="tavu_template_name_missing">Die Vorlage braucht einen Namen</string>
-    <string name="tavu_template_replace">Es gibt schon eine Vorlage \"%1$s\". Ersetzen?</string>
-    <string name="tavu_template_replace_button">Ersetzen</string>
     <string name="tavu_template_saved">Vorlage \"%1$s\" gespeichert</string>
     <string name="tavu_template_no_tasks">Vorlagen gibt es nur für Termine</string>
     <string name="tavu_template_rename">Umbenennen</string>
@@ -62,5 +59,19 @@
     <plurals name="tavu_template_imported">
         <item quantity="one">%d Vorlage importiert</item>
         <item quantity="other">%d Vorlagen importiert</item>
+    </plurals>
+    <string name="tavu_template_name_taken">Es gibt schon eine Vorlage mit diesem Namen</string>
+    <string name="tavu_template_start">Beginn</string>
+    <string name="tavu_template_end">Ende</string>
+    <string name="tavu_template_fixed_time">Feste Startzeit (sonst wie bei neuem Termin)</string>
+    <string name="tavu_template_edit">Bearbeiten</string>
+    <string name="tavu_template_from_event">Als Vorlage speichern</string>
+    <string name="tavu_template_unsaved_title">Änderungen speichern?</string>
+    <string name="tavu_template_unsaved_message">Der Termin hat ungespeicherte Änderungen. Die Vorlage übernimmt sie in jedem Fall. Sollen sie auch im Termin gespeichert oder verworfen werden?</string>
+    <string name="tavu_template_unsaved_save">Speichern</string>
+    <string name="tavu_template_unsaved_discard">Verwerfen</string>
+    <plurals name="tavu_template_end_days">
+        <item quantity="one">Ende (+%d Tag)</item>
+        <item quantity="other">Ende (+%d Tage)</item>
     </plurals>
 </resources>

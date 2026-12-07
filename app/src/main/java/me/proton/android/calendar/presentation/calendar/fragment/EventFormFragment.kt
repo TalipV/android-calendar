@@ -8,6 +8,8 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.text.format.DateFormat
 import android.view.LayoutInflater
@@ -31,6 +33,8 @@ import androidx.lifecycle.asLiveData
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.withStarted
+import androidx.navigation.NavOptions
+import androidx.navigation.findNavController
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.preference.PreferenceManager
@@ -43,7 +47,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.proton.android.calendar.R
 import me.proton.android.calendar.tavu.tasks.TaskTitle
-import me.proton.android.calendar.tavu.templates.EventTemplateDialogs
+import me.proton.android.calendar.tavu.templates.EventTemplate
 import me.proton.android.calendar.tavu.templates.EventTemplateStore
 import me.proton.android.calendar.common.FormValidation
 import me.proton.android.calendar.common.FormValidation.ATTENDEE_MAX_CHIP_ALLOWED
@@ -102,6 +106,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import kotlin.coroutines.CoroutineContext
 
 class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), KoinComponent {
@@ -127,6 +132,12 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
     }
 
     private lateinit var loadingAction: View
+
+    // TAVU: "Save as template" button in the toolbar
+    private var tavuTemplateButton: View? = null
+
+    // TAVU: template (encoded) to open in the template editor once this form closed after "Save"
+    private var tavuTemplateAfterClose: String? = null
     private lateinit var buttonSave: View
 
     private val requestPermissionLauncher =
@@ -156,6 +167,15 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
         // Reinitialise event view model data
         lifecycleScope.launch {
             val userId = accountViewModel.getPrimaryUserId()
+
+            // TAVU: the view model is shared by all forms: set the template state of this one
+            val tavuTemplateEdit = navigationArguments.tavuTemplateEdit
+            val tavuTemplateDraft = navigationArguments.tavuTemplateDraft
+            val tavuEditedTemplate = tavuTemplateEdit?.let { EventTemplateStore.find(requireContext(), it) }
+                ?: tavuTemplateDraft?.let { EventTemplate.decode(it) }
+            eventViewModel.tavuTemplateMode = tavuEditedTemplate != null || navigationArguments.tavuAsTemplate
+            eventViewModel.tavuTemplateOriginalName = tavuTemplateEdit
+            eventViewModel.tavuTemplateHasTime = tavuEditedTemplate?.let { it.allDay || it.startTime != null } ?: true
             val viewModeInitStatus =
                 if (userId == null) EventViewModel.InitResult.Error.Default("user ID is null in EventDetailsFragment onViewCreated")
                 else eventViewModel.initialise(
@@ -213,7 +233,11 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
     }
 
     private fun navigateAwayFromForm() {
-        if (navigationArguments.prefill) {
+        if (eventViewModel.tavuTemplateMode) {
+            // TAVU: back to where the template editor was opened (settings, event, form)
+            activity?.clearFocusAndHideKeyboard(view)
+            findNavController().navigateUp()
+        } else if (navigationArguments.prefill) {
             requireActivity().finish()
         } else {
             jumpToMonthView()
@@ -248,6 +272,12 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
             setOnSingleClickListener {
                 persistFormData()
 
+                // TAVU: the form edits a template: store it instead of saving an event
+                if (eventViewModel.tavuTemplateMode) {
+                    saveTavuTemplate()
+                    return@setOnSingleClickListener
+                }
+
                 // Go back to main view if no changes have been made
                 if (navigationArguments.eventId?.isNotEmpty() == true && eventViewModel.hasEventBeenEdited().not()) {
                     requireActivity().clearFocusAndHideKeyboard(view)
@@ -276,6 +306,7 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
 
         // TAVU: "Save as template" (everything but the date), left of "Save"
         val tavuTemplateButton = layoutInflater.inflate(R.layout.toolbar_action_button, dialogToolbarContent, false)
+        this.tavuTemplateButton = tavuTemplateButton
         with(tavuTemplateButton.findViewById<ImageButton>(R.id.imageButton)) {
             setImageResource(R.drawable.tavu_ic_template)
             contentDescription = getString(R.string.tavu_template_save)
@@ -299,7 +330,10 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
         }
     }
 
-    /** TAVU: stores the form as a named template; not for tasks. */
+    /**
+     * TAVU: opens the template editor with the form as it is now (also unsaved changes). With unsaved
+     * changes it first asks whether to save the event or to discard them, like leaving the form.
+     */
     private fun onTavuSaveAsTemplate() {
         if (!eventViewModel.tavuHasEvent()) return
         if (eventViewModel.tavuTaskMode) {
@@ -307,15 +341,114 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
             return
         }
         persistFormData()
-        val context = requireContext()
-        EventTemplateDialogs.showSave(
-            context,
-            suggestedName = binding.eventFormTitle.text.toString().trim(),
-            startTime = eventViewModel.tavuFormStartTime()
-        ) { name, keepTime ->
-            EventTemplateStore.save(context, eventViewModel.tavuTemplateFromForm(name, keepTime))
-            Toast.makeText(context, getString(R.string.tavu_template_saved, name), Toast.LENGTH_SHORT).show()
+        val draft = EventTemplate.encode(eventViewModel.tavuTemplateFromForm(name = "", keepTime = true))
+        if (!eventViewModel.hasEventBeenEdited()) {
+            openTavuTemplateDraft(draft)
+            return
         }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.tavu_template_unsaved_title)
+            .setMessage(R.string.tavu_template_unsaved_message)
+            .setPositiveButton(R.string.tavu_template_unsaved_save) { _, _ ->
+                tavuTemplateAfterClose = draft
+                buttonSave.performClick()
+            }
+            .setNegativeButton(R.string.tavu_template_unsaved_discard) { _, _ -> openTavuTemplateDraft(draft) }
+            .setNeutralButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** TAVU: replaces this form with the template editor. */
+    private fun openTavuTemplateDraft(draft: String) {
+        activity?.clearFocusAndHideKeyboard(view)
+        findNavController().navigate(
+            Navigation.Deeplink.toTemplateDraft(draft),
+            NavOptions.Builder().setPopUpTo(R.id.nav_event_form, true).build()
+        )
+    }
+
+    /** TAVU: template editor: checks the name and stores the template. */
+    private fun saveTavuTemplate() {
+        val context = requireContext()
+        val name = EventTemplate.normaliseName(binding.tavuTemplateName.text.toString())
+        val error = tavuTemplateNameError(name, whileTyping = false)
+        if (error != null) {
+            binding.tavuTemplateName.error = error
+            binding.tavuTemplateName.requestFocus()
+            return
+        }
+        val template = eventViewModel.tavuTemplateFromForm(name, keepTime = eventViewModel.tavuTemplateHasTime)
+        eventViewModel.tavuTemplateOriginalName?.takeIf { it != name }?.let { EventTemplateStore.delete(context, it) }
+        EventTemplateStore.save(context, template)
+        Toast.makeText(context, getString(R.string.tavu_template_saved, name), Toast.LENGTH_SHORT).show()
+        activity?.clearFocusAndHideKeyboard(view)
+        findNavController().navigateUp()
+    }
+
+    /** TAVU: template names are unique. @return the error to show, null if the name is fine. */
+    private fun tavuTemplateNameError(name: String, whileTyping: Boolean): String? = when {
+        name.isEmpty() -> if (whileTyping) null else getString(R.string.tavu_template_name_missing)
+        name != eventViewModel.tavuTemplateOriginalName && EventTemplateStore.find(requireContext(), name) != null ->
+            getString(R.string.tavu_template_name_taken)
+        else -> null
+    }
+
+    /** TAVU: name field and start time choice of the template editor. */
+    private fun setUpTavuTemplateEditor(name: String) {
+        if (navigationArguments.tavuAsTemplate) {
+            // made from an existing event: keep its time unless it is all-day
+            eventViewModel.tavuTemplateHasTime = true
+        }
+        binding.tavuTemplateName.setText(name)
+        binding.tavuTemplateName.doAfterTextChanged { text ->
+            binding.tavuTemplateName.error =
+                tavuTemplateNameError(EventTemplate.normaliseName(text?.toString().orEmpty()), whileTyping = true)
+        }
+        binding.tavuTemplateFixedTime.isChecked = eventViewModel.tavuTemplateHasTime
+        binding.tavuTemplateFixedTime.setOnCheckedChangeListener { _, checked ->
+            eventViewModel.tavuTemplateHasTime = checked
+            applyTavuTemplateMode()
+        }
+        applyTavuTemplateMode()
+        if (name.isEmpty()) {
+            binding.tavuTemplateName.requestFocus()
+            requireContext().showKeyboard()
+        }
+    }
+
+    /** TAVU: the form as template editor: name on top, no dates, optional start time. */
+    private fun applyTavuTemplateMode() {
+        val templateMode = eventViewModel.tavuTemplateMode
+        binding.tavuTemplateName.visibleOrGone(templateMode)
+        binding.tavuTemplateNameInfo.visibleOrGone(templateMode)
+        tavuTemplateButton?.visibleOrGone(!templateMode)
+        if (!templateMode) {
+            binding.tavuTemplateFixedTime.visibleOrGone(false)
+            return
+        }
+        val event = eventViewModel.eventLiveData.value ?: return
+        val allDay = event.isAllDay()
+        binding.tavuTemplateFixedTime.visibleOrGone(!allDay)
+        binding.eventFormStartDate.text = getString(R.string.tavu_template_start)
+        binding.eventFormStartDatePress.isEnabled = false
+        val zone = eventViewModel.eventTimeZoneId
+        val days = ChronoUnit.DAYS.between(event.getStart(zone).toLocalDate(), event.getEnd(zone).toLocalDate())
+        // all-day events end at the start of the next day
+        val laterDays = if (allDay) days - 1 else days
+        binding.eventFormEndDate.text =
+            if (laterDays > 0) resources.getQuantityString(R.plurals.tavu_template_end_days, laterDays.toInt(), laterDays.toInt())
+            else getString(R.string.tavu_template_end)
+        binding.eventFormStartTime.alpha = if (allDay || eventViewModel.tavuTemplateHasTime) 1f else 0.4f
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        // TAVU: "Save" of the question before the template editor: the form closed, now open the editor
+        val draft = tavuTemplateAfterClose ?: return
+        val activity = activity ?: return
+        if (activity.isChangingConfigurations) return
+        val navController = activity.findNavController(R.id.nav_host_fragment_container_view)
+        Handler(Looper.getMainLooper()).post { navController.navigate(Navigation.Deeplink.toTemplateDraft(draft)) }
     }
 
     // TODO remove when the issue with invalid sender Address is fixed
@@ -429,6 +562,19 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
                 } else if (navigationArguments.tavuRestore) {
                     // TAVU: form with the input of a failed background save
                     eventViewModel.initialiseTavuRestore(userId, featureFlagViewModel.enabledMeetIntegrations())
+                } else if (tavuTemplateEdit != null || tavuTemplateDraft != null) {
+                    // TAVU: template editor (the date is only a placeholder, it is not shown)
+                    if (tavuEditedTemplate == null) {
+                        EventViewModel.InitResult.Error.Default("TAVU: template to edit not found")
+                    } else {
+                        eventViewModel.initialiseFromTemplate(
+                            userId,
+                            meetIntegrations = featureFlagViewModel.enabledMeetIntegrations(),
+                            template = tavuEditedTemplate,
+                            date = LocalDate.now(),
+                            defaultStartTime = LocalTime.of(9, 0)
+                        )
+                    }
                 } else if (navigationArguments.tavuTemplateName != null) {
                     // TAVU: new event from a template, on the selected day
                     val template = EventTemplateStore.find(requireContext(), navigationArguments.tavuTemplateName.orEmpty())
@@ -470,7 +616,9 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
             }
 
             if (viewModeInitStatus == EventViewModel.InitResult.Success) {
-                if (navigationArguments.eventId == null && duplicateEventId == null && navigationArguments.tavuTemplateName == null) {
+                if (eventViewModel.tavuTemplateMode) {
+                    setUpTavuTemplateEditor(tavuEditedTemplate?.name.orEmpty())
+                } else if (navigationArguments.eventId == null && duplicateEventId == null && navigationArguments.tavuTemplateName == null) {
                     binding.eventFormTitle.requestFocus()
                     requireContext().showKeyboard()
                 }
@@ -808,9 +956,11 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
         if (view == null) return
         val taskMode = eventViewModel.tavuTaskMode
 
-        // event/task switch for new entries (like Google Calendar)
+        applyTavuTemplateMode()
+
+        // event/task switch for new entries (like Google Calendar), not for templates
         val isNew = navigationArguments.eventId == null && navigationArguments.duplicateEventId == null
-        binding.tavuTypeSwitch.visibleOrGone(isNew)
+        binding.tavuTypeSwitch.visibleOrGone(isNew && !eventViewModel.tavuTemplateMode)
         binding.tavuTypeEvent.isSelected = !taskMode
         binding.tavuTypeTask.isSelected = taskMode
         binding.tavuTypeEvent.setOnClickListener { switchTavuTaskMode(false) }
