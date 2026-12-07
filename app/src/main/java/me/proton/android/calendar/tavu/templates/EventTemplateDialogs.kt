@@ -2,7 +2,6 @@ package me.proton.android.calendar.tavu.templates
 
 import android.content.Context
 import android.util.TypedValue
-import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -23,11 +22,28 @@ object EventTemplateDialogs {
             Toast.makeText(context, R.string.tavu_template_none, Toast.LENGTH_LONG).show()
             return
         }
-        val root = TemplateFolder.of(templates)
         val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        val open = mutableSetOf<String>()
         lateinit var dialog: AlertDialog
+        fillTree(list, templates, mutableSetOf()) { template ->
+            dialog.dismiss()
+            onPick(template)
+        }
+        dialog = MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.tavu_template_pick_title)
+            .setView(ScrollView(context).apply { addView(list) })
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
 
+    /**
+     * Fills [list] with the templates as a tree: folders first, then templates, alphabetically; a tap
+     * on a folder opens or closes it.
+     *
+     * @param open paths of the open folders (kept by the caller)
+     */
+    fun fillTree(list: LinearLayout, templates: List<EventTemplate>, open: MutableSet<String>, onPick: (EventTemplate) -> Unit) {
+        val context = list.context
+        val root = TemplateFolder.of(templates)
         fun render() {
             list.removeAllViews()
             fun addFolder(folder: TemplateFolder, depth: Int) {
@@ -40,52 +56,12 @@ object EventTemplateDialogs {
                     if (isOpen) addFolder(child, depth + 1)
                 }
                 folder.templates.forEach { (label, template) ->
-                    list.addView(row(context, label, depth, bold = false) {
-                        dialog.dismiss()
-                        onPick(template)
-                    })
+                    list.addView(row(context, label, depth, bold = false) { onPick(template) })
                 }
             }
             addFolder(root, 0)
         }
         render()
-
-        dialog = MaterialAlertDialogBuilder(context)
-            .setTitle(R.string.tavu_template_pick_title)
-            .setView(ScrollView(context).apply { addView(list) })
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    /** All templates by name: a tap opens the template editor (rename and delete are there); export / import. */
-    fun showManager(context: Context, actions: ManagerActions) {
-        val templates = EventTemplateStore.all(context)
-        val names = templates.map { it.name }.toTypedArray()
-        val dialog = MaterialAlertDialogBuilder(context)
-            .setTitle(R.string.tavu_templates)
-            .apply {
-                if (names.isEmpty()) setMessage(R.string.tavu_template_none)
-                else setItems(names) { _, index -> actions.onEdit(names[index]) }
-            }
-            .setNeutralButton(R.string.tavu_template_import) { _, _ -> actions.onImport() }
-            .setNegativeButton(R.string.tavu_template_export) { _, _ -> actions.onExport() }
-            .setPositiveButton(R.string.tavu_template_close, null)
-            .show()
-        // "Import" and "Export" together on the left, "Close" alone on the right
-        val importButton = dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
-        val exportButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
-        val bar = importButton?.parent as? ViewGroup ?: return
-        if (exportButton?.parent === bar) {
-            bar.removeView(exportButton)
-            bar.addView(exportButton, bar.indexOfChild(importButton) + 1)
-        }
-    }
-
-    /** What the template list of the settings can start. */
-    interface ManagerActions {
-        fun onEdit(name: String)
-        fun onExport()
-        fun onImport()
     }
 
     private fun row(context: Context, text: String, depth: Int, bold: Boolean, onClick: () -> Unit) =

@@ -51,7 +51,6 @@
     <string name="tavu_template_delete_confirm">Vorlage \"%1$s\" löschen?</string>
     <string name="tavu_template_export">Exportieren</string>
     <string name="tavu_template_import">Importieren</string>
-    <string name="tavu_template_close">Schließen</string>
     <string name="tavu_template_exported">Vorlagen exportiert</string>
     <string name="tavu_template_file_error">Die Datei konnte nicht gelesen oder geschrieben werden</string>
     <plurals name="tavu_template_imported">
@@ -72,4 +71,5 @@
     </plurals>
     <string name="tavu_template_clear_time">Uhrzeit entfernen</string>
     <string name="tavu_template_no_time">—</string>
+    <string name="tavu_templates_more">Mehr</string>
 </resources>

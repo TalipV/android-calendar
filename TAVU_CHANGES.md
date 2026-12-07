@@ -468,12 +468,15 @@ A template is an event without a date, with its own unique name; a "/" in the na
   `durationMinutes` are read as start + duration), number of days of all-day events, time zone,
   recurrence rule, notifications (as they are in the form) and participants. Not kept: date, video
   conference.
-- **Settings:** entry "Event templates" (below the account items): list of all templates by name; a
-  tap opens the template editor (rename there, delete there). Buttons "Import" and "Export" on the
-  left, "Close" on the right
-  (`calendar-templates.json`; a template of the same name is replaced on import).
+- **Settings:** entry "Event templates" (below the account items) opens its own page
+  (`EventTemplatesFragment`, `layout/tavu_fragment_event_templates.xml`, nav destination
+  `nav_tavu_event_templates`, deep link `tavu/templates`; since 2.34.2.24, before a dialog): the
+  templates as a tree like the picker; a tap opens the template editor (rename and delete there).
+  The "..." menu imports and exports them (`calendar-templates.json`; a template of the same name
+  is replaced on import). Back returns to the settings.
 - New package `tavu/templates/`: `EventTemplate.kt` (model, Base64 encoding, `EventTemplateStore`),
-  `EventTemplateDialogs.kt` (picker, manager, folder tree `TemplateFolder`).
+  `EventTemplateDialogs.kt` (picker, `fillTree`, folder tree `TemplateFolder`),
+  `EventTemplatesFragment.kt` (settings page).
 - `presentation/calendar/viewModel/EventViewModel.kt`: `tavuTemplateMode`,
   `tavuTemplateOriginalName`, `tavuTemplateHasStart`, `tavuTemplateHasEnd`, `tavuTemplateFromForm`,
   `tavuFormStartTime`,
@@ -489,7 +492,7 @@ A template is an event without a date, with its own unique name; a "/" in the na
   `tavu_template_clear_end`; the time pickers set `tavuTemplateHasStart` / `tavuTemplateHasEnd`.
 - `presentation/calendar/fragment/EventDetailsFragment.kt`: menu entry `MENU_ITEM_TEMPLATE`.
 - `presentation/calendar/fragment/MonthFragment.kt`: menu entry; `presentation/settings/fragment/
-  SettingsFragment.kt`: settings entry, edit, export / import; `common/Navigation.kt`
+  SettingsFragment.kt`: settings entry; `common/Navigation.kt` `toTavuTemplates`,
   `toEventFromTemplate`, `toTemplateEdit`, `toTemplateDraft`, `toEventAsTemplate`;
   `res/navigation/graph_main.xml` deep links `deepLinkTavuTemplate` (`event/createFromTemplate`),
   `deepLinkTavuTemplateEdit`, `deepLinkTavuTemplateDraft`, `deepLinkTavuEventAsTemplate` and

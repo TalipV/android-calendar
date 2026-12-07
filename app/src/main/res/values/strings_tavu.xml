@@ -51,7 +51,6 @@
     <string name="tavu_template_delete_confirm">Delete the template \"%1$s\"?</string>
     <string name="tavu_template_export">Export</string>
     <string name="tavu_template_import">Import</string>
-    <string name="tavu_template_close">Close</string>
     <string name="tavu_template_exported">Templates exported</string>
     <string name="tavu_template_file_error">The file could not be read or written</string>
     <plurals name="tavu_template_imported">
@@ -72,4 +71,5 @@
     </plurals>
     <string name="tavu_template_clear_time">Remove the time</string>
     <string name="tavu_template_no_time">—</string>
+    <string name="tavu_templates_more">More</string>
 </resources>

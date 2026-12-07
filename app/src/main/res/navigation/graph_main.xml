@@ -68,6 +68,15 @@
             android:id="@+id/deepLinkTavuPendingTasks"
             app:uri="proton-calendar://protonmail.com/tavu/pendingTasks" />
     </dialog>
+    <!-- TAVU: page "Event templates" of the settings -->
+    <dialog
+        android:id="@+id/nav_tavu_event_templates"
+        android:name="me.proton.android.calendar.tavu.templates.EventTemplatesFragment"
+        android:label="">
+        <deepLink
+            android:id="@+id/deepLinkTavuEventTemplates"
+            app:uri="proton-calendar://protonmail.com/tavu/templates" />
+    </dialog>
     <dialog
         android:id="@+id/nav_settings"
         android:name="me.proton.android.calendar.presentation.settings.fragment.SettingsFragment"

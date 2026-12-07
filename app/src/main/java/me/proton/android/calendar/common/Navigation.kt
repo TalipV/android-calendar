@@ -55,6 +55,8 @@ object Navigation {
         // TAVU: new event from a template (the name is looked up in EventTemplateStore)
         fun toEventFromTemplate(initStartDate: LocalDate, initStartTime: LocalTime, templateName: String) =
             Uri.parse("proton-calendar://protonmail.com/event/createFromTemplate?initStartDate=$initStartDate&initStartTime=$initStartTime&tavuTemplateName=${Uri.encode(templateName)}")
+        // TAVU: page "Event templates" of the settings
+        fun toTavuTemplates() = Uri.parse("proton-calendar://protonmail.com/tavu/templates")
         // TAVU: the event form as template editor: a stored template, a new one from form data, or from an event
         fun toTemplateEdit(templateName: String) =
             Uri.parse("proton-calendar://protonmail.com/event/template?tavuTemplateEdit=${Uri.encode(templateName)}")
