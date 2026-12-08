@@ -512,3 +512,14 @@ color (60 % of the text color): "15:00–16:30 (1:30)".
   `append`.
 - Widget: `WidgetSnapshot.kt` adds the `suffix`, `CalendarWidget.kt` fades it. Search results:
   `domain/model/Event.kt` adds it, `presentation/calendar/adapter/TimelineEventAdapter.kt` fades it.
+
+## 19. Events with a time before all-day events (since 2.34.2.26)
+
+Within a day, events with a time come first (by start), then all-day and multi-day events (upstream:
+the other way round).
+- Widget: `WidgetSnapshot.kt` (sorting of each day).
+- Schedule view: `presentation/calendar/schedule/ScheduleItemsBuilder.kt` sorts by itself instead of
+  upstream's `sortUiEventsForAgendaView` (which stays for upstream's agenda); the now line goes before
+  the next event with a time, otherwise after the last one (before the all-day events).
+  `ScheduleAdapter.kt`: the "N pending tasks" row goes first in the day (before: after the all-day
+  events at the top).

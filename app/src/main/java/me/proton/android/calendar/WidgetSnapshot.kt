@@ -47,7 +47,8 @@ internal fun List<UiEvent>.toWidgetSnapshot(
                 // TAVU: open tasks stay visible after their time (until done)
                 .filter { !it.isInThePast() || (TaskTitle.isTask(it.summary) && !TaskTitle.isDone(it.summary)) }
                 .distinctBy { Triple(it.id, it.calendarId, it.occurrenceNumber) }
-                .sortedBy { "${!it.isAllDay}${it.dateStart.toEpochSecond()}${it.summary}" }
+                // TAVU: events with a time first, then all-day and multi-day events (upstream: all-day first)
+                .sortedWith(compareBy({ it.isAllDay || !it.spansSingleDay() }, { it.dateStart }, { it.summary }))
 
             sorted.forEachIndexed { index, e ->
                 if (widgetEvents.size >= MAX_WIDGET_EVENTS) return@forEachIndexed

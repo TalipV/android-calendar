@@ -1,7 +1,6 @@
 package me.proton.android.calendar.presentation.calendar.schedule
 
 import me.proton.android.calendar.common.utils.DateTimeUtilsImpl
-import me.proton.android.calendar.common.utils.ICalUtilsImpl.sortUiEventsForAgendaView
 import me.proton.android.calendar.domain.model.UiEvent
 import me.proton.android.calendar.tavu.tasks.TaskTitle
 import java.time.DayOfWeek
@@ -48,12 +47,16 @@ object ScheduleItemsBuilder {
                 items += ScheduleItem.WeekHeader(weekFirstDay, weekFirstDay.plusDays(6))
             }
 
-            val dayEvents = eventsByDay[day].orEmpty().sortUiEventsForAgendaView(timeZoneId)
+            // events with a time first, then all-day and multi-day events (upstream's agenda: the other way round)
+            val dayEvents = eventsByDay[day].orEmpty().sortedWith(
+                compareBy({ it.isAllDay || !it.spansSingleDay() }, { it.dateStart }, { it.id }, { it.occurrenceNumber })
+            )
             if (day == today) {
-                // The now line goes before the first part-day event that starts after now
+                // The now line goes before the first part-day event that starts after now, otherwise
+                // after the last one (before the all-day events)
                 val nowLineIndex = dayEvents
                     .indexOfFirst { !it.isAllDay && it.spansSingleDay() && it.dateStart.isAfter(now) }
-                    .let { if (it == -1) dayEvents.size else it }
+                    .let { if (it == -1) dayEvents.count { e -> !e.isAllDay && e.spansSingleDay() } else it }
                 items += ScheduleItem.Day(
                     day, dayEvents, isToday = true, nowLineIndex = nowLineIndex,
                     pendingTasks = pendingTasks.sortedBy { it.dateStart }

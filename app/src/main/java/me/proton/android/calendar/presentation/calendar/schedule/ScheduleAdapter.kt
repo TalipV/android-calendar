@@ -121,9 +121,8 @@ class ScheduleAdapter(
             val container = binding.eventsContainer
             container.removeAllViews()
             val inflater = LayoutInflater.from(context)
-            // "N pending tasks" goes after the all-day/multi-day events at the top (like Google)
-            val pendingIndex = item.events.indexOfFirst { !it.isAllDay && it.spansSingleDay() }
-                .let { if (it == -1) item.events.size else it }
+            // "N pending tasks" goes first; the all-day/multi-day events are at the end of the day
+            val pendingIndex = if (item.events.isEmpty()) item.events.size else 0
             item.events.forEachIndexed { index, event ->
                 if (index == pendingIndex) addPending(inflater, container, item)
                 if (index == item.nowLineIndex) inflater.inflate(R.layout.tavu_item_schedule_now, container, true)
