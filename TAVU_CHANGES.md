@@ -523,3 +523,11 @@ the other way round).
   the next event with a time, otherwise after the last one (before the all-day events).
   `ScheduleAdapter.kt`: the "N pending tasks" row goes first in the day (before: after the all-day
   events at the top).
+
+## 20. "+" in the schedule view: always today (since 2.34.2.27)
+
+In the schedule view, the selected day is the day at the top of the list, so it follows the
+scrolling. "Event", "Event from template" and "Task" of the "+" button therefore take today there
+instead (start time now, rounded); the other view modes keep the selected day.
+- `presentation/calendar/fragment/MonthFragment.kt`: `tavuCreateDate()`, used by the "+" menu and
+  by `buttonCreate`.
