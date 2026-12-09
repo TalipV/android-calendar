@@ -145,7 +145,7 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
     private lateinit var tavuSchedule: ScheduleController
 
     /** TAVU: day for "+": today in the schedule view (its selection only follows the scrolling), else the selected day. */
-    private fun tavuCreateDate(): LocalDate? =
+    private fun tavuCreateDate(timeZoneId: ZoneId): LocalDate? =
         if (tavuSchedule.isShown) LocalDate.now(timeZoneId) else calendarViewModel.selectedDateTime.value?.first
 
     // TAVU: marks tasks done / open (tasks are Proton events, see tavu.tasks.TaskTitle)
@@ -265,7 +265,7 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
                         1 -> buttonCreate.performClick()
                         3 -> EventTemplateDialogs.showPicker(requireContext()) { template ->
                             // TAVU: like a new event: the selected day; now (rounded) today, 08:00 on other days
-                            val date = tavuCreateDate() ?: LocalDate.now(timeZoneId)
+                            val date = tavuCreateDate(timeZoneId) ?: LocalDate.now(timeZoneId)
                             val start = if (date == LocalDate.now(timeZoneId)) ICalUtilsImpl.generateEventStart(timeZoneId, date)
                             else ZonedDateTime.of(date, LocalTime.of(8, 0), timeZoneId).toLocalDateTime()
                             requireActivity().findNavController(R.id.nav_host_fragment_container_view)
@@ -273,7 +273,7 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
                         }
                         else -> {
                             // new task: Proton's event form in task mode, now (rounded) today, 09:00 on other days
-                            val date = tavuCreateDate() ?: LocalDate.now(timeZoneId)
+                            val date = tavuCreateDate(timeZoneId) ?: LocalDate.now(timeZoneId)
                             val time = if (date == LocalDate.now(timeZoneId)) ICalUtilsImpl.generateEventStart(timeZoneId).toLocalTime()
                             else LocalTime.of(9, 0)
                             requireActivity().findNavController(R.id.nav_host_fragment_container_view)
@@ -291,7 +291,7 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
                 if (hasWritableActiveCalendars == true) {
                     // Each item in the adapter is one day
                     calendarViewModel.selectedDateTime.value?.let { currentDateTime ->
-                        val currentDate = tavuCreateDate() ?: currentDateTime.first // TAVU: today in the schedule view
+                        val currentDate = tavuCreateDate(timeZoneId) ?: currentDateTime.first // TAVU: today in the schedule view
                         val initStartDateTime =
                             if (currentViewMode == ViewMode.MONTH) {
                                 if (currentDate.month == LocalDate.now(timeZoneId).month && currentDate.year == LocalDate.now(timeZoneId).year) {
