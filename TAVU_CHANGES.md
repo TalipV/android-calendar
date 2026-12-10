@@ -79,8 +79,9 @@ version shown in the app (`MainActivity`).
 
 **`presentation/calendar/fragment/EventDetailsFragment.kt`**
 - The trash button in the toolbar became an overflow button (`ic_proton_three_dots_vertical`)
-  with a `PopupMenu`: "Delete" (only where the trash button was shown before: same condition,
-  kept in `canDeleteEvent`) and "Duplicate" (always). The button is hidden while deleting or
+  with a `PopupMenu`: "Duplicate" (always), "Save as template" (section 17) and "Delete"
+  (only where the trash button was shown before: same condition, kept in `canDeleteEvent`),
+  in this order (since 2.34.2.28). The button is hidden while deleting or
   while edit is loading.
 - Delete runs the unchanged upstream code (`eventViewModel.onDeleteClick(...)`), now in
   `onDeleteSelected()`.
