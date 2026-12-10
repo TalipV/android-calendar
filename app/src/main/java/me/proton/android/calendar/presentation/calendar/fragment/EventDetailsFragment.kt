@@ -247,11 +247,17 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
         val popup = PopupMenu(requireContext(), anchor)
         // TAVU: order Duplicate, Save as template, Delete
         popup.menu.add(Menu.NONE, MENU_ITEM_DUPLICATE, 0, R.string.tavu_action_duplicate)
+            .setIcon(R.drawable.ic_proton_squares)
         // TAVU: event template from this event (not for tasks)
         if (!TaskTitle.isTask(eventViewModel.eventLiveData.value?.summary)) {
             popup.menu.add(Menu.NONE, MENU_ITEM_TEMPLATE, 1, R.string.tavu_template_from_event)
+                .setIcon(R.drawable.tavu_ic_template)
         }
-        if (canDeleteEvent) popup.menu.add(Menu.NONE, MENU_ITEM_DELETE, 2, R.string.action_delete)
+        if (canDeleteEvent) {
+            popup.menu.add(Menu.NONE, MENU_ITEM_DELETE, 2, R.string.action_delete)
+                .setIcon(R.drawable.ic_proton_trash)
+        }
+        popup.setForceShowIcon(true) // TAVU: icons next to the entries
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 MENU_ITEM_DELETE -> { onDeleteSelected(); true }

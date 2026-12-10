@@ -81,7 +81,9 @@ version shown in the app (`MainActivity`).
 - The trash button in the toolbar became an overflow button (`ic_proton_three_dots_vertical`)
   with a `PopupMenu`: "Duplicate" (always), "Save as template" (section 17) and "Delete"
   (only where the trash button was shown before: same condition, kept in `canDeleteEvent`),
-  in this order (since 2.34.2.28). The button is hidden while deleting or
+  in this order (since 2.34.2.28).
+  Each entry has an icon (`ic_proton_squares`, `tavu_ic_template`, `ic_proton_trash`;
+  `setForceShowIcon(true)`, since 2.34.2.29). The button is hidden while deleting or
   while edit is loading.
 - Delete runs the unchanged upstream code (`eventViewModel.onDeleteClick(...)`), now in
   `onDeleteSelected()`.
