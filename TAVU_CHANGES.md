@@ -541,3 +541,9 @@ instead (start time now, rounded); the other view modes keep the selected day.
   `reportVisibleMonthIfChanged()`, which selects the top date as soon as its month differs from
   the shown one. Before, the month label changed only when scrolling had stopped
   (`SCROLL_STATE_IDLE`, still reported as before).
+- Since 2.34.2.31: a jump to a date ("Today" in the toolbar, a date picked elsewhere) first stops
+  a running fling (`recyclerView.stopScroll()` in `onDateSelected` and `scrollToDate`), and no
+  date is reported while a jump is still loading (`pendingScrollDate`). Before, "Today" during a
+  fling made the list jump back and forth and end on another day. "Today" calls the new
+  `ScheduleController.jumpTo(...)` (`MonthFragment`, `buttonToday`), so it also jumps when today is
+  already the selected date.

@@ -71,7 +71,8 @@ class ScheduleController(
             }
 
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                if (newState == RecyclerView.SCROLL_STATE_IDLE) reportVisibleMonth()
+                // TAVU: not while a jump to a date is still loading
+                if (newState == RecyclerView.SCROLL_STATE_IDLE && pendingScrollDate == null) reportVisibleMonth()
             }
         })
 
@@ -120,12 +121,23 @@ class ScheduleController(
     fun onDateSelected(date: LocalDate) {
         if (!isShown || date == lastReportedDate) return
         lastReportedDate = date
+        // TAVU: a fling still running would carry on from the new place and select other days
+        recyclerView.stopScroll()
         val current = window.value
         if (current != null && !date.isBefore(current.fromDate) && !date.isAfter(current.toDate) && adapter.itemCount > 0) {
             scrollToDate(date)
         } else {
             loadAround(date, current?.timeZoneId ?: adapter.timeZoneId)
         }
+    }
+
+    /**
+     * TAVU: "Today" in the toolbar: always jumps, also when the selection already is that date (it is
+     * not emitted again then, but the list may have been scrolled away from it).
+     */
+    fun jumpTo(date: LocalDate) {
+        lastReportedDate = null
+        onDateSelected(date)
     }
 
     private fun loadAround(date: LocalDate, timeZoneId: String) {
@@ -176,6 +188,7 @@ class ScheduleController(
     }
 
     private fun scrollToDate(date: LocalDate) {
+        recyclerView.stopScroll() // TAVU: see onDateSelected
         val list = adapter.currentList
         // first day row on or after the date; days without events have no row
         val index = list.indexOfFirst { it is ScheduleItem.Day && !it.date.isBefore(date) }
@@ -198,11 +211,11 @@ class ScheduleController(
     }
 
     /**
-     * Selects the day at the top of the list, so the toolbar shows its month and returning from
-     * other screens keeps the list there (instead of an older selection such as today).
+     * TAVU: while scrolling, report the top date only when its month differs from the shown one.
+     * Not while a jump to a date is still loading (the list shows the old place until then).
      */
-    /** TAVU: while scrolling, report the top date only when its month differs from the shown one. */
     private fun reportVisibleMonthIfChanged() {
+        if (pendingScrollDate != null) return
         val position = layoutManager.findFirstVisibleItemPosition()
         if (position == RecyclerView.NO_POSITION || position >= adapter.itemCount) return
         val topDate = adapter.currentList[position].date
@@ -211,6 +224,10 @@ class ScheduleController(
         reportVisibleMonth()
     }
 
+    /**
+     * Selects the day at the top of the list, so the toolbar shows its month and returning from
+     * other screens keeps the list there (instead of an older selection such as today).
+     */
     private fun reportVisibleMonth() {
         val position = layoutManager.findFirstVisibleItemPosition()
         if (position == RecyclerView.NO_POSITION || position >= adapter.itemCount) return

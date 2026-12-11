@@ -328,6 +328,8 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
                 updateWeekView(LocalDate.now(timeZoneId), LocalTime.now(timeZoneId).getTimeWithPadding())
                 calendarViewModel.handleDaySelected(LocalDate.now(timeZoneId), LocalTime.now(timeZoneId).getTimeWithPadding())
             } else {
+                // TAVU: the schedule list jumps to today even when today is already selected
+                if (tavuSchedule.isShown) tavuSchedule.jumpTo(LocalDate.now(timeZoneId))
                 calendarViewModel.handleDaySelected(LocalDate.now(timeZoneId))
             }
         }
