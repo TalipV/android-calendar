@@ -534,3 +534,10 @@ scrolling. "Event", "Event from template" and "Task" of the "+" button therefore
 instead (start time now, rounded); the other view modes keep the selected day.
 - `presentation/calendar/fragment/MonthFragment.kt`: `tavuCreateDate()`, used by the "+" menu and
   by `buttonCreate`.
+
+## 21. Month label follows the schedule while scrolling (since 2.34.2.30)
+
+- `presentation/calendar/schedule/ScheduleController.kt`: `onScrolled` calls the new
+  `reportVisibleMonthIfChanged()`, which selects the top date as soon as its month differs from
+  the shown one. Before, the month label changed only when scrolling had stopped
+  (`SCROLL_STATE_IDLE`, still reported as before).

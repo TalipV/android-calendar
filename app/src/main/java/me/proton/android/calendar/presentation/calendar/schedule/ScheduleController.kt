@@ -63,7 +63,11 @@ class ScheduleController(
         recyclerView.itemAnimator = null
         recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                if (dy != 0) widenWindowIfNeeded()
+                if (dy != 0) {
+                    widenWindowIfNeeded()
+                    // TAVU: the month label follows at once when another month reaches the top
+                    reportVisibleMonthIfChanged()
+                }
             }
 
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
@@ -197,6 +201,16 @@ class ScheduleController(
      * Selects the day at the top of the list, so the toolbar shows its month and returning from
      * other screens keeps the list there (instead of an older selection such as today).
      */
+    /** TAVU: while scrolling, report the top date only when its month differs from the shown one. */
+    private fun reportVisibleMonthIfChanged() {
+        val position = layoutManager.findFirstVisibleItemPosition()
+        if (position == RecyclerView.NO_POSITION || position >= adapter.itemCount) return
+        val topDate = adapter.currentList[position].date
+        val shown = calendarViewModel.selectedDateTime.value?.first ?: lastReportedDate
+        if (shown != null && shown.year == topDate.year && shown.month == topDate.month) return
+        reportVisibleMonth()
+    }
+
     private fun reportVisibleMonth() {
         val position = layoutManager.findFirstVisibleItemPosition()
         if (position == RecyclerView.NO_POSITION || position >= adapter.itemCount) return
