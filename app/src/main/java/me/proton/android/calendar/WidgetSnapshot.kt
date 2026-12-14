@@ -46,6 +46,8 @@ internal fun List<UiEvent>.toWidgetSnapshot(
             val sorted = entry.value
                 // TAVU: open tasks stay visible after their time (until done)
                 .filter { !it.isInThePast() || (TaskTitle.isTask(it.summary) && !TaskTitle.isDone(it.summary)) }
+                // TAVU: done tasks never show in the widget
+                .filterNot { TaskTitle.isTask(it.summary) && TaskTitle.isDone(it.summary) }
                 .distinctBy { Triple(it.id, it.calendarId, it.occurrenceNumber) }
                 // TAVU: events with a time first, then all-day and multi-day events (upstream: all-day first)
                 .sortedWith(compareBy({ it.isAllDay || !it.spansSingleDay() }, { it.dateStart }, { it.summary }))

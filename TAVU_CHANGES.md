@@ -547,3 +547,9 @@ instead (start time now, rounded); the other view modes keep the selected day.
   fling made the list jump back and forth and end on another day. "Today" calls the new
   `ScheduleController.jumpTo(...)` (`MonthFragment`, `buttonToday`), so it also jumps when today is
   already the selected date.
+
+## 22. Done tasks are not shown in the widget (since 2.34.2.32)
+
+- `WidgetSnapshot.kt` (`toWidgetSnapshot`): tasks marked done are filtered out of the day rows
+  (before, they stayed visible struck through until their time had passed). The app views still
+  show them.
