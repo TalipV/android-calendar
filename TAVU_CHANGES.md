@@ -579,3 +579,8 @@ instead (start time now, rounded); the other view modes keep the selected day.
   stored one). After the save a new event is replaced by the stored one with the same UID. A
   pending event that is deleted meanwhile is hidden too. Deleting a changed single occurrence of
   a series ("this event") hides it at once.
+
+## 24. Toolbar keeps its colour while scrolling (since 2.34.2.36)
+
+- `res/layout/fragment_base.xml`: `app:liftOnScroll="false"` (upstream `true`). With it, the toolbar
+  turned dark grey while the schedule list scrolled.
