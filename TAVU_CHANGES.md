@@ -584,3 +584,11 @@ instead (start time now, rounded); the other view modes keep the selected day.
 
 - `res/layout/fragment_base.xml`: `app:liftOnScroll="false"` (upstream `true`). With it, the toolbar
   turned dark grey while the schedule list scrolled.
+
+## 25. Changes from elsewhere show up soon (since 2.34.2.37)
+
+- New `tavu/background/TavuAutoRefresh.kt`: asks the calendar event loops
+  (`EventManagerProvider.getAll(userId)`, type `Calendar`) to `process()` now.
+- `presentation/main/MainActivity.kt`: runs it when the app comes to the front and every 60 s while
+  it is visible (`repeatOnLifecycle(STARTED)`), so an event added in the browser appears without
+  the manual "Refresh" in the side menu.

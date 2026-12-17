@@ -154,6 +154,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import me.proton.android.calendar.tavu.background.TavuAutoRefresh
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity(), KoinComponent {
@@ -171,6 +172,10 @@ class MainActivity : AppCompatActivity(), KoinComponent {
     lateinit var logger: Logger
     @Inject
     lateinit var widgetRefresher: WidgetRefresher
+
+    // TAVU: fetch changes from elsewhere when the app comes to the front and every minute while visible
+    @Inject
+    lateinit var tavuAutoRefresh: TavuAutoRefresh
 
     @Inject
     lateinit var forceUpdateViewModel: ForceUpdateViewModel
@@ -316,6 +321,14 @@ class MainActivity : AppCompatActivity(), KoinComponent {
         super.onCreate(savedInstanceState)
         deeplinkManager.onActivityCreate(this, savedInstanceState)
         observeTavuBackgroundMessages()
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    tavuAutoRefresh.refresh()
+                    delay(TavuAutoRefresh.INTERVAL_MILLIS)
+                }
+            }
+        }
         binding = ActivityMainBinding.inflate(layoutInflater)
         val view = binding.root
 
