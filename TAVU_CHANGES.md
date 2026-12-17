@@ -566,3 +566,11 @@ instead (start time now, rounded); the other view modes keep the selected day.
 - `EventViewModel.tavuSaveInBackground(...)`: `TavuPendingEvents.add/saved/failed`.
 - `CalendarViewModel.getUiEventsLookupFlow(...)`: combined with `TavuPendingEvents.changes`.
 - The widget still updates after the save (`widgetRefresher.broadcastRefresh()`).
+- Since 2.34.2.34: deleting hides the event at once (`TavuPendingEvents.hide/deleted/failed`, from
+  `EventViewModel.tavuStartBackgroundDelete(occurrence, fromOccurrence)`: one occurrence, this and the
+  following ones, or all). Deletes from the swipe/list actions (`CalendarViewModel.handleDeleteEvent`)
+  keep the upstream way.
+- Since 2.34.2.34: the event details of an event still being saved wait for the save
+  (`TavuPendingEvents.awaitStored`, `EventDetailsFragment.shownEventId/shownCalendarId`); a new
+  event then opens with its stored id (looked up by UID after the save). Before, tapping a new
+  event right away showed "The event does not exist".

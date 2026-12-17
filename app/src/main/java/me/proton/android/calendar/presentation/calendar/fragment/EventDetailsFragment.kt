@@ -88,6 +88,7 @@ import org.koin.core.KoinComponent
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import me.proton.android.calendar.common.utils.TavuDuration
+import me.proton.android.calendar.tavu.background.TavuPendingEvents
 
 
 @AndroidEntryPoint
@@ -107,6 +108,12 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
     private lateinit var attendeeListAdapter: AttendeeListAdapter
 
     private val navigationArguments: EventDetailsFragmentArgs by navArgs()
+
+    // TAVU: the event shown; a new event still being saved gets its stored id first (TavuPendingEvents)
+    private var tavuEventId: String? = null
+    private var tavuCalendarId: String? = null
+    private val shownEventId: String get() = tavuEventId ?: navigationArguments.eventId
+    private val shownCalendarId: String? get() = tavuEventId?.let { tavuCalendarId } ?: navigationArguments.calendarId
 
     @Inject
     lateinit var logger: Logger
@@ -186,15 +193,15 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
                     eventViewModel.onEditClick(
                         navigateToEditForm = {
                             findNavController().navigate((Navigation.Deeplink.toEventEdit(
-                                navigationArguments.eventId,
-                                navigationArguments.calendarId,
+                                shownEventId,
+                                shownCalendarId,
                                 navigationArguments.occurrenceNumber
                             )))
                         },
                         navigateToEditFormPersonal = {
                             findNavController().navigate((Navigation.Deeplink.toEventEditPersonal(
-                                navigationArguments.eventId,
-                                navigationArguments.calendarId,
+                                shownEventId,
+                                shownCalendarId,
                                 navigationArguments.occurrenceNumber
                             )))
                         }
@@ -285,12 +292,12 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
 
     /** TAVU: opens the template editor with this event (its date is not kept). */
     private fun onTemplateSelected() {
-        val calendarId = navigationArguments.calendarId
+        val calendarId = shownCalendarId
             ?: eventViewModel.eventLiveData.value?.calendar?.id
             ?: return
         findNavController().navigate(
             Navigation.Deeplink.toEventAsTemplate(
-                navigationArguments.eventId,
+                shownEventId,
                 calendarId,
                 navigationArguments.occurrenceNumber
             )
@@ -298,12 +305,12 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
     }
 
     private fun onDuplicateSelected() {
-        val calendarId = navigationArguments.calendarId
+        val calendarId = shownCalendarId
             ?: eventViewModel.eventLiveData.value?.calendar?.id
             ?: return
         findNavController().navigate(
             Navigation.Deeplink.toEventDuplicate(
-                navigationArguments.eventId,
+                shownEventId,
                 calendarId,
                 navigationArguments.occurrenceNumber
             )
@@ -321,8 +328,8 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
         button.setText(if (done) R.string.tavu_task_mark_open else R.string.tavu_task_mark_done)
         button.setOnSingleClickListener {
             // close right away, save in the background (result as snackbar)
-            val calendarId = navigationArguments.calendarId ?: event.calendar.id
-            taskService.setDoneInBackground(navigationArguments.eventId, calendarId, !done)
+            val calendarId = shownCalendarId ?: event.calendar.id
+            taskService.setDoneInBackground(shownEventId, calendarId, !done)
             onBackPressedCustom()
         }
     }
@@ -353,6 +360,12 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
 
             // TODO maybe don't wait for init to be done, but show loading screen and maybe errors
 
+            // TAVU: wait for a save of this event that is still running, then show the stored event
+            TavuPendingEvents.awaitStored(navigationArguments.eventId, navigationArguments.calendarId).let { (id, calendarId) ->
+                tavuEventId = id
+                tavuCalendarId = calendarId
+            }
+
             val userId = accountViewModel.getPrimaryUserId()
             val viewModeInitStatus =
                 if (userId == null) EventViewModel.InitResult.Error.Default("user ID is null in EventDetailsFragment onViewCreated")
@@ -361,8 +374,8 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
                         userId,
                         editMode = false,
                         meetIntegrations = featureFlagViewModel.enabledMeetIntegrations(),
-                        eventId = navigationArguments.eventId,
-                        calendarId = navigationArguments.calendarId,
+                        eventId = shownEventId,
+                        calendarId = shownCalendarId,
                         occurrenceNumber = if (navigationArguments.occurrenceNumber == 0) null else navigationArguments.occurrenceNumber,
                         initStartDate = null,
                         initStartTime = null

@@ -1474,7 +1474,12 @@ class EventViewModel @Inject constructor(
             runCatching { handleAlarmsUseCase.execute(userId) }
 
             if (result is UseCase.Result.Success<*>) {
-                pendingKey?.let { TavuPendingEvents.saved(it) }
+                pendingKey?.let { key ->
+                    val stored = if (isEdit) null else runCatching {
+                        calendarsRepository.selectEventEntitiesByUids(setOf(eventCopy.uid))[eventCopy.uid]?.firstOrNull()
+                    }.getOrNull()
+                    TavuPendingEvents.saved(key, stored?.id, stored?.calendarId)
+                }
                 widgetRefresher.broadcastRefresh()
                 generateProtonMeetUrlUseCase.onMeetUrlSynced()
                 if (!eventCopy.calendar.display) runCatching { updateCalendarDisplay(eventCopy.calendar, true) }
@@ -1529,9 +1534,15 @@ class EventViewModel @Inject constructor(
 
     /** TAVU: delete in the background: close the details now ("Deleting..."), report the result later. */
     private var tavuDeleteInBackground = false
+    private var tavuDeleteKey: Long? = null
 
-    private fun tavuStartBackgroundDelete() {
+    /**
+     * [occurrence] / [fromOccurrence]: what leaves the lists at once (see TavuPendingEvents.hide);
+     * both null: the whole event.
+     */
+    private fun tavuStartBackgroundDelete(occurrence: Int? = null, fromOccurrence: Int? = null) {
         tavuDeleteInBackground = true
+        tavuDeleteKey = TavuPendingEvents.hide(event.id, occurrence, fromOccurrence)
         eventDetailsState.value = EventState.Idle
         eventDetailsSnackState.value = EventSnackState.DisplaySnackReturnToMonth(resourceProvider.provideString(R.string.tavu_deleting))
     }
@@ -3705,7 +3716,12 @@ class EventViewModel @Inject constructor(
                 else EventEditDeleteOption.ALL_EVENTS
             } else EventEditDeleteOption.ALL_EVENTS
 
-        tavuStartBackgroundDelete() // TAVU
+        // TAVU: only this occurrence / this and the following ones / all leave the lists at once
+        when (deleteOption) {
+            EventEditDeleteOption.THIS_EVENT -> tavuStartBackgroundDelete(occurrence = occurrenceNumber)
+            EventEditDeleteOption.THIS_EVENT_AND_FUTURE -> tavuStartBackgroundDelete(fromOccurrence = occurrenceNumber)
+            else -> tavuStartBackgroundDelete()
+        }
         val deleteResult = handleDeleteUseCase.handleDelete(
             userId,
             event.id,
@@ -3768,7 +3784,12 @@ class EventViewModel @Inject constructor(
                 object: BaseDialogFragment.DialogListener {
                     override fun onPositive(selectedItem: Int) {
                         coroutineScope.launch {
-                            tavuStartBackgroundDelete() // TAVU
+                            // TAVU: a single occurrence of a series leaves the lists alone
+                            if (event.isRecurring() && dbEvent?.isSingleOccurrenceRecurring(displayTimeZoneId) != true) {
+                                tavuStartBackgroundDelete(occurrence = occurrenceNumber)
+                            } else {
+                                tavuStartBackgroundDelete()
+                            }
 
                             val deleteResult =
                                 if (dbEvent?.isSingleOccurrenceRecurring(displayTimeZoneId) == true) {
@@ -3808,7 +3829,10 @@ class EventViewModel @Inject constructor(
         // TAVU: the details are closed already; report through TavuBackground
         if (tavuDeleteInBackground) {
             tavuDeleteInBackground = false
+            val deleteKey = tavuDeleteKey
+            tavuDeleteKey = null
             if (deleteResult is UseCase.Result.Success<*>) {
+                deleteKey?.let { TavuPendingEvents.deleted(it) }
                 widgetRefresher.broadcastRefresh()
                 TavuBackground.post(TavuBackground.Message(resourceProvider.provideString(R.string.snack_event_deleted)))
             } else {
@@ -3818,6 +3842,7 @@ class EventViewModel @Inject constructor(
                     else -> ""
                 }
                 logger.e("TAVU background delete failed: $reason")
+                deleteKey?.let { TavuPendingEvents.failed(it) }
                 TavuBackground.post(TavuBackground.Message(resourceProvider.provideString(R.string.tavu_delete_failed, reason)))
             }
             return
