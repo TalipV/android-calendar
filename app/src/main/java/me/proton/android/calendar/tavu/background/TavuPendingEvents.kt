@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import me.proton.android.calendar.common.utils.ICalUtilsImpl
 import me.proton.android.calendar.domain.CalendarsRepository
 import me.proton.android.calendar.domain.model.Event
 import me.proton.android.calendar.domain.model.UiEvent
@@ -58,7 +59,14 @@ object TavuPendingEvents {
     /** Starts showing [event]; returns the key for [saved] / [failed]. */
     fun add(event: Event, originalId: String?): Long {
         val key = counter.incrementAndGet()
-        state.update { State(it.entries + Entry(key, event, originalId), it.hidden, it.stored) }
+        // the form keeps the last day of an all-day event; stored events end the day after (like saving does)
+        val shown = Event.from(event).also { copy ->
+            val zone = copy.defaultTimeZone
+            if (copy.isAllDay() && zone != null) {
+                runCatching { with(ICalUtilsImpl) { copy.iCalendar.adjustOutgoingAllDayEvent(zone) } }
+            }
+        }
+        state.update { State(it.entries + Entry(key, shown, originalId), it.hidden, it.stored) }
         removeLater(key, MAX_SHOW_MILLIS) // never stays for good, whatever happens to the save
         return key
     }
@@ -144,9 +152,12 @@ object TavuPendingEvents {
         }
 
         for (entry in current.entries) {
+            // deleted meanwhile (by its shown, stored or original id)
+            val ids = setOfNotNull(entry.shownId, entry.originalId, current.stored[entry.shownId]?.first)
+            if (current.hidden.any { it.eventId in ids }) continue
             val shown = runCatching { toUiEvent(entry, timeZoneId) }.getOrNull() ?: continue
-            // after the save: the stored version is there, so it takes over
-            if (entry.saved && events.any { it.matches(shown) }) continue
+            // after the save: the stored version is there (same UID; the event does not repeat), so it takes over
+            if (entry.saved && events.any { it.uid == shown.uid && it.id != entry.originalId || it.matches(shown) }) continue
 
             if (entry.originalId != null) {
                 events = events.filterNot { it.id == entry.originalId }

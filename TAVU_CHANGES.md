@@ -574,3 +574,8 @@ instead (start time now, rounded); the other view modes keep the selected day.
   (`TavuPendingEvents.awaitStored`, `EventDetailsFragment.shownEventId/shownCalendarId`); a new
   event then opens with its stored id (looked up by UID after the save). Before, tapping a new
   event right away showed "The event does not exist".
+- Since 2.34.2.35: a new all-day event no longer shows twice (the pending copy gets the end the
+  save gives it, `adjustOutgoingAllDayEvent`; before, it ended a day early and did not match the
+  stored one). After the save a new event is replaced by the stored one with the same UID. A
+  pending event that is deleted meanwhile is hidden too. Deleting a changed single occurrence of
+  a series ("this event") hides it at once.

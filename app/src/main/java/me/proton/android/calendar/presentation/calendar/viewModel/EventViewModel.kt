@@ -3717,9 +3717,11 @@ class EventViewModel @Inject constructor(
             } else EventEditDeleteOption.ALL_EVENTS
 
         // TAVU: only this occurrence / this and the following ones / all leave the lists at once
-        when (deleteOption) {
-            EventEditDeleteOption.THIS_EVENT -> tavuStartBackgroundDelete(occurrence = occurrenceNumber)
-            EventEditDeleteOption.THIS_EVENT_AND_FUTURE -> tavuStartBackgroundDelete(fromOccurrence = occurrenceNumber)
+        when {
+            // a changed single occurrence is an event of its own (occurrence number 0 in the lists)
+            event.isSingleEdit() && deleteOption == EventEditDeleteOption.THIS_EVENT -> tavuStartBackgroundDelete()
+            deleteOption == EventEditDeleteOption.THIS_EVENT -> tavuStartBackgroundDelete(occurrence = occurrenceNumber)
+            deleteOption == EventEditDeleteOption.THIS_EVENT_AND_FUTURE -> tavuStartBackgroundDelete(fromOccurrence = occurrenceNumber)
             else -> tavuStartBackgroundDelete()
         }
         val deleteResult = handleDeleteUseCase.handleDelete(
