@@ -553,3 +553,16 @@ instead (start time now, rounded); the other view modes keep the selected day.
 - `WidgetSnapshot.kt` (`toWidgetSnapshot`): tasks marked done are filtered out of the day rows
   (before, they stayed visible struck through until their time had passed). The app views still
   show them.
+
+## 23. Saved events show at once (since 2.34.2.33)
+
+- New `tavu/background/TavuPendingEvents.kt`: while an event is saved in the background, every
+  event list (`CalendarViewModel.getUiEventsLookupFlow`, so month, schedule, day/week views and
+  the task list) shows it from the local state of the form: a new event is added, an edited one
+  replaces its old version. After the save the stored event takes over (as soon as a list has an
+  event with the same title, start and end; at most 10 s later); on failure the old state comes
+  back. Only for events that do not repeat (and did not repeat before); recurring events keep
+  the upstream way (shown after the server answered).
+- `EventViewModel.tavuSaveInBackground(...)`: `TavuPendingEvents.add/saved/failed`.
+- `CalendarViewModel.getUiEventsLookupFlow(...)`: combined with `TavuPendingEvents.changes`.
+- The widget still updates after the save (`widgetRefresher.broadcastRefresh()`).

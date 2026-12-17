@@ -113,6 +113,7 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.TimeZone
 import javax.inject.Inject
+import me.proton.android.calendar.tavu.background.TavuPendingEvents
 
 @HiltViewModel
 class CalendarViewModel @Inject constructor(
@@ -488,6 +489,10 @@ class CalendarViewModel @Inject constructor(
         }
         emitAll(getUiEventsUseCase.execute(userId, fromDate, toDate, timeZoneId, priority = priority))
     }.distinctUntilChanged()
+        // TAVU: events still being saved show at once (TavuPendingEvents)
+        .combine(TavuPendingEvents.changes) { result, _ ->
+            TavuPendingEvents.apply(result, fromDate, toDate, timeZoneId)
+        }
         .onStart { emit(CalendarsRepository.GetEventsResult.InProgress) }
 
     suspend fun handleDeleteEvent(eventId: String,

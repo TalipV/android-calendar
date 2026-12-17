@@ -139,6 +139,7 @@ import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 import java.util.Date
 import javax.inject.Inject
+import me.proton.android.calendar.tavu.background.TavuPendingEvents
 
 @HiltViewModel
 class EventViewModel @Inject constructor(
@@ -1450,6 +1451,11 @@ class EventViewModel @Inject constructor(
             occurrenceNumber = occurrenceNumber
         )
 
+        // TAVU: the lists show the change at once, before the server answered
+        val pendingKey = if (TavuPendingEvents.canShow(eventCopy, originalDbEvent)) {
+            TavuPendingEvents.add(Event.from(eventCopy), if (isEdit) originalDbEvent?.id else null)
+        } else null
+
         val shown = eventLiveData.value
         eventFormState.value = EventState.Idle
         eventFormSnackState.value = EventSnackState.DisplaySnackReturnToMonth(
@@ -1468,6 +1474,7 @@ class EventViewModel @Inject constructor(
             runCatching { handleAlarmsUseCase.execute(userId) }
 
             if (result is UseCase.Result.Success<*>) {
+                pendingKey?.let { TavuPendingEvents.saved(it) }
                 widgetRefresher.broadcastRefresh()
                 generateProtonMeetUrlUseCase.onMeetUrlSynced()
                 if (!eventCopy.calendar.display) runCatching { updateCalendarDisplay(eventCopy.calendar, true) }
@@ -1483,6 +1490,7 @@ class EventViewModel @Inject constructor(
                     else -> ""
                 }
                 logger.e("TAVU background save failed: $reason")
+                pendingKey?.let { TavuPendingEvents.failed(it) }
                 tavuRestoreSnapshot = snapshot
                 TavuBackground.post(
                     TavuBackground.Message(
