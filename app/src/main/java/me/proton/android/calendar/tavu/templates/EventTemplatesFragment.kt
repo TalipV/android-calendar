@@ -18,6 +18,8 @@ import me.proton.android.calendar.R
 import me.proton.android.calendar.common.Navigation
 import me.proton.android.calendar.databinding.TavuFragmentEventTemplatesBinding
 import me.proton.android.calendar.presentation.main.fragment.BaseDialogFragment
+import me.proton.android.calendar.common.utils.tavuIcon
+import me.proton.android.calendar.common.utils.tavuShowIcons
 
 /**
  * TAVU: "Event templates" page of the settings: all templates (folders from "/" open and close in
@@ -69,8 +71,9 @@ class EventTemplatesFragment : BaseDialogFragment<TavuFragmentEventTemplatesBind
         }
         menuButton.setOnClickListener { anchor ->
             PopupMenu(requireContext(), anchor).apply {
-                menu.add(Menu.NONE, MENU_IMPORT, 0, R.string.tavu_template_import)
-                menu.add(Menu.NONE, MENU_EXPORT, 1, R.string.tavu_template_export)
+                menu.add(Menu.NONE, MENU_IMPORT, 0, R.string.tavu_template_import).tavuIcon(requireContext(), R.drawable.tavu_ic_import)
+                menu.add(Menu.NONE, MENU_EXPORT, 1, R.string.tavu_template_export).tavuIcon(requireContext(), R.drawable.tavu_ic_export)
+                tavuShowIcons()
                 setOnMenuItemClickListener { item ->
                     when (item.itemId) {
                         MENU_IMPORT -> importFile.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))

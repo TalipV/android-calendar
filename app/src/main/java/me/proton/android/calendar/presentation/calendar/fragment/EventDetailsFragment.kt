@@ -89,6 +89,8 @@ import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import me.proton.android.calendar.common.utils.TavuDuration
 import me.proton.android.calendar.tavu.background.TavuPendingEvents
+import me.proton.android.calendar.common.utils.tavuIcon
+import me.proton.android.calendar.common.utils.tavuShowIcons
 
 
 @AndroidEntryPoint
@@ -254,15 +256,15 @@ class EventDetailsFragment : BaseDialogFragment<FragmentEventDetailsBinding>(), 
         val popup = PopupMenu(requireContext(), anchor)
         // TAVU: order Duplicate, Save as template, Delete
         popup.menu.add(Menu.NONE, MENU_ITEM_DUPLICATE, 0, R.string.tavu_action_duplicate)
-            .setIcon(R.drawable.ic_proton_squares)
+            .tavuIcon(requireContext(), R.drawable.ic_proton_squares)
         // TAVU: event template from this event (not for tasks)
         if (!TaskTitle.isTask(eventViewModel.eventLiveData.value?.summary)) {
             popup.menu.add(Menu.NONE, MENU_ITEM_TEMPLATE, 1, R.string.tavu_template_from_event)
-                .setIcon(R.drawable.tavu_ic_template)
+                .tavuIcon(requireContext(), R.drawable.tavu_ic_template)
         }
         if (canDeleteEvent) {
             popup.menu.add(Menu.NONE, MENU_ITEM_DELETE, 2, R.string.action_delete)
-                .setIcon(R.drawable.ic_proton_trash)
+                .tavuIcon(requireContext(), R.drawable.ic_proton_trash)
         }
         popup.setForceShowIcon(true) // TAVU: icons next to the entries
         popup.setOnMenuItemClickListener { item ->

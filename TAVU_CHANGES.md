@@ -592,3 +592,11 @@ instead (start time now, rounded); the other view modes keep the selected day.
 - `presentation/main/MainActivity.kt`: runs it when the app comes to the front and every 60 s while
   it is visible (`repeatOnLifecycle(STARTED)`), so an event added in the browser appears without
   the manual "Refresh" in the side menu.
+
+## 26. Icons in the popup menus (since 2.34.2.38)
+
+- New `common/utils/TavuMenuIcons.kt` (`MenuItem.tavuIcon`, tinted like the menu text;
+  `PopupMenu.tavuShowIcons`), new `drawable/tavu_ic_import.xml`, `drawable/tavu_ic_export.xml`.
+- "+" menu (`MonthFragment`): Event, Event from template, Task with icons. Templates page "..."
+  (`EventTemplatesFragment`): Import, Export with icons. Event details "..." (section 5) uses the
+  same tint now.

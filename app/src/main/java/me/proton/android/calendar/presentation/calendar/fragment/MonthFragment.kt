@@ -125,6 +125,8 @@ import java.util.TimeZone
 import javax.inject.Inject
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import me.proton.android.calendar.common.utils.tavuIcon
+import me.proton.android.calendar.common.utils.tavuShowIcons
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @AndroidEntryPoint
@@ -257,9 +259,11 @@ class MonthFragment : BaseFragment<FragmentMonthBinding>() {
         // TAVU: like Google, the button offers "Event" and "Task"
         binding.tavuCreateEventButton.setOnClickListener { anchor ->
             PopupMenu(requireContext(), anchor).apply {
-                menu.add(Menu.NONE, 1, 0, R.string.tavu_event)
-                menu.add(Menu.NONE, 3, 1, R.string.tavu_template_event)
-                menu.add(Menu.NONE, 2, 2, R.string.tavu_task)
+                // TAVU: icons in front of the entries
+                menu.add(Menu.NONE, 1, 0, R.string.tavu_event).tavuIcon(requireContext(), R.drawable.ic_proton_calendar_grid)
+                menu.add(Menu.NONE, 3, 1, R.string.tavu_template_event).tavuIcon(requireContext(), R.drawable.tavu_ic_template)
+                menu.add(Menu.NONE, 2, 2, R.string.tavu_task).tavuIcon(requireContext(), R.drawable.tavu_ic_task_done)
+                tavuShowIcons()
                 setOnMenuItemClickListener { item ->
                     when (item.itemId) {
                         1 -> buttonCreate.performClick()
