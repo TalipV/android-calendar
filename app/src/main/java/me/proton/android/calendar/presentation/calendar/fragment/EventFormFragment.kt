@@ -79,6 +79,7 @@ import me.proton.android.calendar.common.utils.EventUtilsImpl.formatEnd
 import me.proton.android.calendar.common.utils.EventUtilsImpl.formatStart
 import me.proton.android.calendar.common.utils.ICalUtilsImpl.extractEmail
 import me.proton.android.calendar.common.utils.ProtonUtilsImpl
+import me.proton.android.calendar.common.utils.TavuDuration
 import me.proton.android.calendar.databinding.DialogCheckboxBinding
 import me.proton.android.calendar.databinding.FragmentEventFormBinding
 import me.proton.android.calendar.databinding.ItemAlarmTextButtonBinding
@@ -452,7 +453,7 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
         // room for the "×" next to the times
         val timeMargin = resources.getDimensionPixelSize(R.dimen.default_inner_padding_end) +
             if (timed) (40 * resources.displayMetrics.density).toInt() else 0
-        listOf(binding.eventFormStartTime, binding.eventFormEndTime).forEach { time ->
+        listOf(binding.eventFormStartTime, binding.eventFormEndTime, binding.tavuDuration).forEach { time ->
             (time.layoutParams as ViewGroup.MarginLayoutParams).let { params ->
                 if (params.marginEnd != timeMargin) {
                     params.marginEnd = timeMargin
@@ -460,6 +461,7 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
                 }
             }
         }
+        showTavuDuration(event)
         if (!templateMode || event == null) return
         binding.eventFormStartDate.text = getString(R.string.tavu_template_start)
         binding.eventFormStartDatePress.isEnabled = false
@@ -474,6 +476,17 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
             if (!eventViewModel.tavuTemplateHasStart) binding.eventFormStartTime.text = getString(R.string.tavu_template_no_time)
             if (!eventViewModel.tavuTemplateHasEnd) binding.eventFormEndTime.text = getString(R.string.tavu_template_no_time)
         }
+    }
+
+    /** TAVU: the "Duration" row below the end; not for all-day events and templates without both times. */
+    private fun showTavuDuration(event: Event?) {
+        val hasTimes = event != null && !event.isAllDay() &&
+            (!eventViewModel.tavuTemplateMode || (eventViewModel.tavuTemplateHasStart && eventViewModel.tavuTemplateHasEnd))
+        val zone = eventViewModel.eventTimeZoneId
+        val duration = if (event != null && hasTimes) TavuDuration.text(event.getStart(zone), event.getEnd(zone)) else null
+        binding.tavuDuration.text = duration
+        binding.tavuDuration.visibleOrGone(duration != null)
+        binding.tavuDurationTitle.visibleOrGone(duration != null)
     }
 
     override fun onDestroy() {

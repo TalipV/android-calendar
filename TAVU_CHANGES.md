@@ -515,6 +515,9 @@ color (60 % of the text color): "15:00–16:30 (1:30)".
   `append`.
 - Widget: `WidgetSnapshot.kt` adds the `suffix`, `CalendarWidget.kt` fades it. Search results:
   `domain/model/Event.kt` adds it, `presentation/calendar/adapter/TimelineEventAdapter.kt` fades it.
+- Event form (since 2.34.2.39): row "Duration 3:30" below the end (`res/layout/fragment_event_form.xml`
+  `tavu_duration*`, `EventFormFragment.showTavuDuration`), updated with every change of start or end.
+  Hidden for all-day events, tasks, a day or more, and templates without both times.
 
 ## 19. Events with a time before all-day events (since 2.34.2.26)
 

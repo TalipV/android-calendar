@@ -72,4 +72,5 @@
     <string name="tavu_template_clear_time">Uhrzeit entfernen</string>
     <string name="tavu_template_no_time">—</string>
     <string name="tavu_templates_more">Mehr</string>
+    <string name="tavu_duration">Dauer</string>
 </resources>

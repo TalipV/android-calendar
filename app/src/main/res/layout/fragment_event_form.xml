@@ -295,11 +295,37 @@
                 app:layout_constraintBottom_toBottomOf="@+id/event_form_end_time"
                 tools:visibility="visible" />
 
+            <!-- TAVU: length of an event with a time -->
+            <TextView
+                android:id="@+id/tavu_duration_title"
+                style="@style/Text.Default.Form"
+                android:layout_marginTop="@dimen/default_margin_text_vertical"
+                android:layout_marginEnd="6dp"
+                android:text="@string/tavu_duration"
+                android:textColor="@color/text_weak"
+                android:visibility="gone"
+                app:layout_constraintTop_toBottomOf="@+id/event_form_end_date"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toStartOf="@+id/tavu_duration"
+                tools:visibility="visible" />
+
+            <TextView
+                android:id="@+id/tavu_duration"
+                style="@style/Text.Default.Weak"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/default_inner_padding_end"
+                android:visibility="gone"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="@+id/tavu_duration_title"
+                tools:text="3:30"
+                tools:visibility="visible" />
+
             <View
                 android:id="@+id/event_form_end_separator"
                 style="@style/Separator"
                 android:layout_marginTop="@dimen/default_separator_margin_top"
-                app:layout_constraintTop_toBottomOf="@+id/event_form_end_date"
+                app:layout_constraintTop_toBottomOf="@+id/tavu_duration_title"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"/>
 
