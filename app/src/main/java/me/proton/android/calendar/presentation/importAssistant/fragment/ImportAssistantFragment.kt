@@ -31,6 +31,7 @@ import me.proton.android.calendar.common.utils.AndroidUtils.getColorFromAttr
 import me.proton.android.calendar.common.utils.AndroidUtils.setOnSingleClickListener
 import me.proton.android.calendar.common.utils.AndroidUtils.visibleOrGone
 import me.proton.android.calendar.common.utils.ColorUtils
+import me.proton.android.calendar.common.utils.TavuColors
 import me.proton.android.calendar.databinding.FragmentImportAssistantBinding
 import me.proton.android.calendar.domain.model.Calendar
 import me.proton.android.calendar.domain.model.ImportCalendarMapping
@@ -514,7 +515,8 @@ class ImportAssistantFragment : BaseDialogFragment<FragmentImportAssistantBindin
         val newCalendarColor =
             if (calendarToImport.createDestinationCalendar) calendarToImport.destinationColor
             else resources.getStringArray(R.array.colors_values).random()
-        newCalendarIcon?.imageTintList = ColorStateList.valueOf(newCalendarColor.toColorInt())
+        newCalendarIcon?.imageTintList =
+            ColorStateList.valueOf(TavuColors.toGoogle(newCalendarColor).toColorInt()) // TAVU: as in the calendar
         val newCalendarName = bottomSheetDialog.findViewById<TextView>(R.id.dialog_calendar_import_mapping_new_calendar_title)
         newCalendarName?.text = calendarToImport.sourceName
 

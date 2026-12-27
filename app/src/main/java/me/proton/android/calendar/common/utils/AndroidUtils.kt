@@ -304,7 +304,7 @@ object AndroidUtils {
 
                 view.findViewById<ImageView>(R.id.iv_calendar_circle).drawable.setTint(
                     Color.parseColor(
-                        items[position].color
+                        TavuColors.toGoogle(items[position].color) // TAVU: as in the calendar
                     )
                 )
 
@@ -353,7 +353,7 @@ object AndroidUtils {
 
                 view.findViewById<ImageView>(R.id.item_calendar_dialog_icon).drawable.setTint(
                     Color.parseColor(
-                        getItem(position)?.color
+                        getItem(position)?.color?.let(TavuColors::toGoogle) // TAVU: as in the calendar
                     )
                 )
 

@@ -79,7 +79,7 @@ object ColorUtils {
 
                 val selected = color.hexString == selectedColorHexString
 
-                val colorStateList = ColorStateList.valueOf(color.hexString.toColorInt())
+                val colorStateList = ColorStateList.valueOf(TavuColors.toGoogle(color.hexString).toColorInt()) // TAVU: as in the calendar
                 if (selected) colorItemDot.setImageResource(R.drawable.ic_selected_color_dot)
                 else colorItemDot.setImageResource(R.drawable.ic_color_dot)
 

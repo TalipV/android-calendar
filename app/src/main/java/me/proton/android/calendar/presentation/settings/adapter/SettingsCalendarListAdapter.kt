@@ -17,6 +17,7 @@ import me.proton.android.calendar.common.utils.AndroidUtils.getColorFromAttr
 import me.proton.android.calendar.common.utils.AndroidUtils.setOnSingleClickListener
 import me.proton.android.calendar.common.utils.AndroidUtils.visibleOrGone
 import me.proton.android.calendar.common.utils.CalendarFeatureFlag
+import me.proton.android.calendar.common.utils.TavuColors
 import me.proton.android.calendar.data.entity.CalendarSubscriptionEntity
 import me.proton.android.calendar.data.entity.CalendarSubscriptionStatus
 import me.proton.android.calendar.databinding.ItemBadgeBinding
@@ -97,7 +98,7 @@ class SettingsCalendarListAdapter(
                 } else calendar.email
 
             // Set colored calendar dot tint
-            calendarItemIcon.imageTintList = ColorStateList.valueOf(Color.parseColor(calendar.color))
+            calendarItemIcon.imageTintList = ColorStateList.valueOf(Color.parseColor(TavuColors.toGoogle(calendar.color))) // TAVU: as in the calendar
 
             // Clear badges
             calendarItemBadgeLayout.removeAllViews()

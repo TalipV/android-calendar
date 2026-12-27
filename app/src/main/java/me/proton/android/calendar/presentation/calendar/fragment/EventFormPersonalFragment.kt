@@ -35,6 +35,7 @@ import me.proton.android.calendar.common.utils.AndroidUtils.displaySnackBar
 import me.proton.android.calendar.common.utils.AndroidUtils.setOnSingleClickListener
 import me.proton.android.calendar.common.utils.AndroidUtils.visibleOrGone
 import me.proton.android.calendar.common.utils.ColorUtils
+import me.proton.android.calendar.common.utils.TavuColors
 import me.proton.android.calendar.databinding.FragmentEventFormPersonalBinding
 import me.proton.android.calendar.databinding.ItemAlarmTextButtonBinding
 import me.proton.android.calendar.domain.Logger
@@ -334,7 +335,7 @@ class EventFormPersonalFragment() : BaseDialogFragment<FragmentEventFormPersonal
 
                 ImageViewCompat.setImageTintList(
                     binding.eventFormPersonalColorIcon,
-                    ColorStateList.valueOf(Color.parseColor(event.getDisplayColor(isFreeUser)))
+                    ColorStateList.valueOf(Color.parseColor(TavuColors.toGoogle(event.getDisplayColor(isFreeUser)))) // TAVU: as in the calendar
                 )
             }
         })

@@ -173,23 +173,28 @@ text of `nav_view_switcher_agenda_title`) and in the default view setting
 ## 7. Event colors like Google Calendar (since 2.34.2.4)
 
 **New `common/utils/TavuColors.kt`**
-- `toGoogle(color)`: maps each of Proton's 20 palette colors (`res/values/strings.xml`) to the
-  Google Calendar event color of the same hue (dark theme). Tomato, banana, peacock and graphite
-  are measured from screenshots of Google Calendar; the others are estimates. Other colors stay
-  unchanged.
+- `toGoogle(color)`: maps each of Proton's 20 palette colors (`res/values/strings.xml`) to its own
+  softer color in the style of Google Calendar (dark theme). Copper, olive, cobalt and sahara get the
+  measured Google colors tomato, banana, peacock and graphite, because Google events are imported as
+  these; the others are our own. Until 2.34.2.39 the 20 colors shared 11 Google colors. Other colors
+  stay unchanged.
 - `textColorOn(color)`: dark text on light event colors, white otherwise.
 
-Only the displayed color changes; stored colors stay Proton's, and the color picker in the event
-form still shows Proton's palette. `Event.getDisplayColor` itself is unchanged (the form compares
-it with the calendar color). `TavuColors.toGoogle(...)` is applied at:
+Only the displayed color changes; stored colors stay Proton's, so the web app shows Proton's palette.
+`Event.getDisplayColor` itself is unchanged (the form compares it with the calendar color).
+`TavuColors.toGoogle(...)` is applied at:
 - `domain/model/Event.kt`: `toUiEvent(...)` and the search item (`color = ...`).
 - `data/CalendarsRepositoryImpl.kt`: `displayColor` of expanded events (2 places).
 - `domain/indicators/MetadataIndicatorsCalculator.kt`: skeleton `UiEvent` and month dots
   (2 places).
 - `presentation/calendar/fragment/EventDetailsFragment.kt`: color bar of the event details
   (2 places).
-So month dots, day/week view, search, schedule view, event details and widget show the Google
-colors. Calendar colors in the side menu and settings stay Proton's.
+- Since 2.34.2.40 also in every picker and list, so the picked color is the shown one:
+  `common/utils/ColorUtils.kt` (color picker), `common/utils/AndroidUtils.kt` (calendar picker and
+  calendar list dialog), `EventFormFragment.kt`, `EventFormPersonalFragment.kt`,
+  `HolidayCalendarFormFragment.kt`, `CalendarFormFragment.kt`, `SettingsFragment.kt`,
+  `SettingsCalendarListAdapter.kt`, `CalendarListAdapter.kt` (side menu),
+  `ImportAssistantFragment.kt`, `MergeCalendarListAdapter.kt`.
 
 ## 8. "New event" button bottom right (since 2.34.2.4)
 

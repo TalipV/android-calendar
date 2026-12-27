@@ -45,6 +45,7 @@ import me.proton.android.calendar.common.utils.ProtonUtilsImpl.displayFreeUserMa
 import me.proton.android.calendar.common.utils.ProtonUtilsImpl.displayPaidUserCalendarLimitReached
 import me.proton.android.calendar.common.utils.ProtonUtilsImpl.displayPaidUserMandatoryPersonalCalendarLimitReached
 import me.proton.android.calendar.common.utils.ProtonUtilsImpl.sortPersonalCalendars
+import me.proton.android.calendar.common.utils.TavuColors
 import me.proton.android.calendar.data.entity.CalendarSubscriptionEntity
 import me.proton.android.calendar.databinding.FragmentSettingsBinding
 import me.proton.android.calendar.domain.ResourceProvider
@@ -344,7 +345,7 @@ class SettingsFragment : BaseDialogFragment<FragmentSettingsBinding>(), KoinComp
         bottomSheetDialog.setContentView(R.layout.dialog_calendar_settings)
 
         val calendarIcon = bottomSheetDialog.findViewById<ImageView>(R.id.dialog_calendar_settings_calendar_icon)
-        calendarIcon?.imageTintList = ColorStateList.valueOf(Color.parseColor(calendar.color))
+        calendarIcon?.imageTintList = ColorStateList.valueOf(Color.parseColor(TavuColors.toGoogle(calendar.color))) // TAVU: as in the calendar
 
         val calendarName = bottomSheetDialog.findViewById<TextView>(R.id.dialog_calendar_settings_calendar_title)
         calendarName?.text = calendar.name

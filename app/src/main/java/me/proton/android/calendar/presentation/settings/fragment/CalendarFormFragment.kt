@@ -35,6 +35,7 @@ import me.proton.android.calendar.common.utils.AndroidUtils.visibleOrGone
 import me.proton.android.calendar.common.utils.ColorUtils
 import me.proton.android.calendar.common.utils.DateTimeUtilsImpl.toDate
 import me.proton.android.calendar.common.utils.DateTimeUtilsImpl.toZonedDateTime
+import me.proton.android.calendar.common.utils.TavuColors
 import me.proton.android.calendar.databinding.FragmentCalendarFormBinding
 import me.proton.android.calendar.databinding.ItemAlarmTextButtonBinding
 import me.proton.android.calendar.presentation.calendar.fragment.EventFormAlarmFragment
@@ -267,7 +268,8 @@ class CalendarFormFragment : BaseDialogFragment<FragmentCalendarFormBinding>(), 
                 return@observe
             }
 
-            binding.calendarFormColorIcon.imageTintList = ColorStateList.valueOf(calendarColor.toColorInt())
+            binding.calendarFormColorIcon.imageTintList =
+                ColorStateList.valueOf(TavuColors.toGoogle(calendarColor).toColorInt()) // TAVU: as in the calendar
 
             binding.calendarFormColor.text = ColorUtils.getColorNameForHex(
                 resources.getStringArray(R.array.colors_names),

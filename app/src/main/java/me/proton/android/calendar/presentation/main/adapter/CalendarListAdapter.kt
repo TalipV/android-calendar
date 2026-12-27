@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import me.proton.android.calendar.R
 import me.proton.android.calendar.common.utils.AndroidUtils.setOnSingleClickListener
+import me.proton.android.calendar.common.utils.TavuColors
 import me.proton.android.calendar.data.entity.CalendarSubscriptionEntity
 import me.proton.android.calendar.databinding.ItemDrawerCalendarBinding
 import me.proton.android.calendar.domain.model.Calendar
@@ -81,7 +82,7 @@ class CalendarListAdapter(
                 calendarItemTitle.setTextColor(ContextCompat.getColor(itemView.context, R.color.sidebar_text_norm))
             }
             calendarItemCheckBox.isChecked = calendar.display
-            calendarItemCheckBox.buttonTintList = ColorStateList.valueOf(Color.parseColor(calendar.color))
+            calendarItemCheckBox.buttonTintList = ColorStateList.valueOf(Color.parseColor(TavuColors.toGoogle(calendar.color))) // TAVU: as in the calendar
             setCheckboxStyle(calendarItemCheckBox, calendar)
 
             calendarItemCheckBox.setOnSingleClickListener {
@@ -107,7 +108,7 @@ class CalendarListAdapter(
                 checkBox.background =
                     ContextCompat.getDrawable(itemView.context, R.drawable.ic_checkbox_off)
                 checkBox.backgroundTintList =
-                    ColorStateList.valueOf(Color.parseColor(calendar.color))
+                    ColorStateList.valueOf(Color.parseColor(TavuColors.toGoogle(calendar.color))) // TAVU: as in the calendar
             }
         }
     }

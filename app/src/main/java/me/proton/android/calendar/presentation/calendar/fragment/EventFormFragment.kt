@@ -46,6 +46,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.proton.android.calendar.R
+import me.proton.android.calendar.common.utils.TavuColors
 import me.proton.android.calendar.tavu.tasks.TaskTitle
 import me.proton.android.calendar.tavu.templates.EventTemplate
 import me.proton.android.calendar.tavu.templates.EventTemplateStore
@@ -867,7 +868,7 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
             ImageViewCompat.setImageTintList(
                 if (!isColorPerEventEnabled) binding.eventFormCalendarDot
                 else binding.eventFormCalendarColorIcon,
-                ColorStateList.valueOf(Color.parseColor(event.calendar.color))
+                ColorStateList.valueOf(Color.parseColor(TavuColors.toGoogle(event.calendar.color))) // TAVU: as in the calendar
             )
 
             binding.eventFormColorLayout.visibleOrGone(isColorPerEventEnabled)
@@ -887,7 +888,7 @@ class EventFormFragment() : BaseDialogFragment<FragmentEventFormBinding>(), Koin
                     binding.eventFormColorIcon,
                     ColorStateList.valueOf(
                         Color.parseColor(
-                            event.getDisplayColor(isFreeUser)
+                            TavuColors.toGoogle(event.getDisplayColor(isFreeUser)) // TAVU: as in the calendar
                         )
                     )
                 )

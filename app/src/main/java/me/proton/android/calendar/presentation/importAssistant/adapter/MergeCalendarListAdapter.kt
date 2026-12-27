@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import me.proton.android.calendar.common.utils.AndroidUtils.setOnSingleClickListener
+import me.proton.android.calendar.common.utils.TavuColors
 import me.proton.android.calendar.databinding.ItemCalendarImportMappingBinding
 import me.proton.android.calendar.domain.model.Calendar
 
@@ -46,7 +47,7 @@ class MergeCalendarListAdapter(
         fun bind(calendar : Calendar) {
 
             calendarName.text = calendar.name
-            calendarIcon.imageTintList = ColorStateList.valueOf(Color.parseColor(calendar.color))
+            calendarIcon.imageTintList = ColorStateList.valueOf(Color.parseColor(TavuColors.toGoogle(calendar.color))) // TAVU: as in the calendar
 
             calendarLayout.setOnSingleClickListener {
                 listener(calendar)
