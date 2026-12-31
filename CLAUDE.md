@@ -44,3 +44,9 @@ secrets (`ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS
 The working copy is owned by another Windows account; pass
 `-c safe.directory=C:/Users/talip/source/repos/android-calendar` to git.
 Line endings in the working tree are CRLF.
+
+## Shared standard
+
+Before changing this app, load the user-level skill `tavu-apps` if it is available: it holds the
+technical standard shared by all of Talip's apps. Where it differs from the rules of this repository,
+this repository wins.
